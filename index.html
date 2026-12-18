@@ -55,55 +55,97 @@ function beep(freq=520,duration=.08,type='sine'){if(!soundOn)return;try{audioCtx
 function movePlayer(dx,dy){let nx=player.x+dx,ny=player.y+dy;if(!blocked(nx,player.y))player.x=nx;if(!blocked(player.x,ny))player.y=ny;player.x=Math.max(18,Math.min(world.w-18,player.x));player.y=Math.max(18,Math.min(world.h-18,player.y))}
 const nodes=[{x:450,y:345},{x:1880,y:345},{x:1200,y:1145}],exit={x:2180,y:1530};const caches=[{x:700,y:345},{x:1050,y:345},{x:1450,y:345},{x:700,y:1145},{x:1500,y:1145}].map(p=>({...p,taken:false}));
 for(let i=0;i<24;i++){let x=160+(i%6)*400,y=150+Math.floor(i/6)*390;enemies.push({x:x+100,y:y+100,hp:2,s:0.7+Math.random()*.45,phase:Math.random()*6,ax:x+100,ay:y+100})}
-function worldDraw(){ctx.fillStyle='#18232a';ctx.fillRect(0,0,world.w,world.h);
-ctx.fillStyle='#30383b';for(let x=0;x<world.w;x+=420)ctx.fillRect(x,0,100,world.h);for(let y=0;y<world.h;y+=390)ctx.fillRect(0,y,world.w,90);
-ctx.strokeStyle='#c3a96a55';ctx.lineWidth=3;ctx.setLineDash([22,24]);for(let x=50;x<world.w;x+=420){ctx.beginPath();ctx.moveTo(x+50,0);ctx.lineTo(x+50,world.h);ctx.stroke()}for(let y=45;y<world.h;y+=390){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(world.w,y);ctx.stroke()}ctx.setLineDash([]);
+function worldDraw(){
+const g=ctx;g.fillStyle='#101a20';g.fillRect(0,0,world.w,world.h);
+// Asphalt districts, sidewalks and lane markings
+g.fillStyle='#242c32';g.fillRect(0,0,world.w,world.h);
+for(let x=0;x<world.w;x+=420){g.fillStyle='#343b40';g.fillRect(x,0,100,world.h);g.fillStyle='#77736a';g.fillRect(x+2,0,4,world.h);g.fillRect(x+94,0,4,world.h);g.fillStyle='#1a2229';g.fillRect(x+8,0,84,world.h)}
+for(let y=0;y<world.h;y+=390){g.fillStyle='#343b40';g.fillRect(0,y,world.w,90);g.fillStyle='#77736a';g.fillRect(0,y+2,world.w,4);g.fillRect(0,y+84,world.w,4);g.fillStyle='#1a2229';g.fillRect(0,y+8,world.w,74)}
+// Road surface grain, cracks and painted center lines
+for(let i=0;i<240;i++){let x=(i*197)%world.w,y=(i*313)%world.h;g.fillStyle=i%3?'#ffffff0a':'#02070b22';g.fillRect(x,y,2+(i%4),1+(i%2))}
+g.strokeStyle='#d0ad6b99';g.lineWidth=2;g.setLineDash([24,23]);
+for(let x=50;x<world.w;x+=420){g.beginPath();g.moveTo(x+50,0);g.lineTo(x+50,world.h);g.stroke()}
+for(let y=45;y<world.h;y+=390){g.beginPath();g.moveTo(0,y);g.lineTo(world.w,y);g.stroke()}g.setLineDash([]);
+// Crosswalks at selected intersections
+for(let x=50;x<world.w;x+=420)for(let y=45;y<world.h;y+=390){g.fillStyle='#c6cbd0aa';for(let k=0;k<7;k++){g.fillRect(x+12+k*10,y-15,6,23);g.fillRect(x+12+k*10,y+82,6,23)}}
+// Buildings: layered footprint, walls, roof panels, parapets and rooftop equipment
 for(let i=0;i<42;i++){
 let col=i%7,row=Math.floor(i/7),x=145+col*330+(row%2)*45,y=130+row*270;
-ctx.fillStyle='#080d12';ctx.fillRect(x+7,y+10,190,150);
-ctx.fillStyle=['#59636a','#505c65','#62676a','#4c5962'][i%4];ctx.fillRect(x,y,190,150);
-ctx.strokeStyle='#87939a';ctx.lineWidth=2;ctx.strokeRect(x+2,y+2,186,146);
-ctx.fillStyle=['#303b45','#35414a','#293640'][i%3];ctx.fillRect(x+10,y+10,170,130);
-ctx.fillStyle='#202a33';ctx.fillRect(x+17,y+17,156,116);
-ctx.strokeStyle='#77858d';ctx.lineWidth=2;ctx.strokeRect(x+17,y+17,156,116);
-ctx.fillStyle='#d5a85f';
+let roof=['#424c55','#3b4851','#50565a','#394751'][i%4];
+g.fillStyle='#05090eaa';g.fillRect(x+13,y+19,190,154);
+g.fillStyle='#121a20';g.fillRect(x+5,y+12,190,150);
+g.fillStyle=['#303a43','#34414a','#3b454c'][i%3];g.fillRect(x,y+4,190,150);
+g.fillStyle=roof;g.fillRect(x,y,190,145);
+g.fillStyle='#7c8990';g.fillRect(x,y,190,5);g.fillRect(x,y,5,145);g.fillStyle='#1a252d';g.fillRect(x+185,y+4,5,141);g.fillRect(x+5,y+140,180,5);
+g.strokeStyle='#829099';g.lineWidth=2;g.strokeRect(x+7,y+7,176,130);
+// Roof tar patches and seams
+g.fillStyle='#202a32';g.fillRect(x+14,y+14,162,117);g.strokeStyle='#56636b';g.lineWidth=1;
+for(let q=0;q<4;q++){g.beginPath();g.moveTo(x+18,y+22+q*29);g.lineTo(x+172,y+22+q*29);g.stroke()}
+g.fillStyle='#64727a';g.fillRect(x+22,y+17,42,8);g.fillStyle='#18232c';g.fillRect(x+24,y+19,38,4);
+// Skylights / rooftop windows
 for(let wx=0;wx<4;wx++)for(let wy=0;wy<3;wy++){
-let wxp=x+25+wx*39,wyp=y+25+wy*34;
-ctx.fillStyle='#101b25';ctx.fillRect(wxp-2,wyp-2,22,19);
-ctx.fillStyle=((i+wx*2+wy)%4===0)?'#d6ad67':'#607d8b';
-ctx.globalAlpha=.35+((i+wx+wy)%3)*.16;ctx.fillRect(wxp,wyp,18,14);ctx.globalAlpha=1;
-ctx.fillStyle='#89969d';ctx.fillRect(wxp+8,wyp,2,14);
+let xx=x+20+wx*40,yy=y+28+wy*32;
+g.fillStyle='#111a22';g.fillRect(xx-2,yy-2,24,19);
+g.fillStyle=((i+wx*2+wy)%4===0)?'#e5b96e':'#426071';g.globalAlpha=.38+((i+wx+wy)%3)*.17;g.fillRect(xx,yy,20,15);g.globalAlpha=1;
+g.strokeStyle='#9ba9b0';g.strokeRect(xx,yy,20,15);g.fillStyle='#aeb9bd';g.fillRect(xx+9,yy,2,15)
 }
-if(i===10){ctx.fillStyle='#160e2c';ctx.fillRect(x+34,y+42,122,32);ctx.strokeStyle='#a77cff';ctx.lineWidth=2;ctx.strokeRect(x+34,y+42,122,32);ctx.fillStyle='#d7c0ff';ctx.font='bold 18px Arial';ctx.fillText('AZNEX',x+55,y+64);ctx.fillStyle='#8d56ff';ctx.globalAlpha=.28;ctx.fillRect(x+28,y+37,134,42);ctx.globalAlpha=1;}ctx.fillStyle='#111a22';ctx.fillRect(x+73,y+92,44,54);
-ctx.fillStyle='#687780';ctx.fillRect(x+77,y+96,36,50);
-ctx.fillStyle='#25333d';ctx.fillRect(x+82,y+101,26,45);
-ctx.fillStyle='#b78a50';ctx.fillRect(x+92,y+119,3,3);
-ctx.fillStyle='#a0a9ad';ctx.fillRect(x+5,y+5,180,4);
-ctx.fillStyle='#74828a';ctx.fillRect(x+12,y+137,166,3);
-ctx.fillStyle='#1b252d';ctx.fillRect(x+82,y+4,26,9);
-ctx.fillStyle='#89949a';ctx.fillRect(x+86,y+2,18,4);
+// Air conditioners and rooftop ventilation units
+for(let a=0;a<2;a++){let ax=x+28+a*116,ay=y+94;g.fillStyle='#111920';g.fillRect(ax,ay,39,29);g.fillStyle='#77838a';g.fillRect(ax+2,ay+2,35,24);g.fillStyle='#28343d';g.beginPath();g.arc(ax+19,ay+14,9,0,Math.PI*2);g.fill();g.strokeStyle='#a4afb4';g.lineWidth=1;g.beginPath();g.arc(ax+19,ay+14,6,0,Math.PI*2);g.stroke();g.beginPath();g.moveTo(ax+19,ay+5);g.lineTo(ax+19,ay+23);g.moveTo(ax+10,ay+14);g.lineTo(ax+28,ay+14);g.stroke()}
+g.fillStyle='#111820';g.fillRect(x+78,y+48,35,37);g.fillStyle='#687780';g.fillRect(x+82,y+52,27,29);g.fillStyle='#293640';g.fillRect(x+86,y+56,19,21);
+g.fillStyle='#b78a50';g.fillRect(x+94,y+68,3,3);
+// Building edge lights
+g.fillStyle='#d4a86c';g.globalAlpha=.8;for(let q=0;q<6;q++)g.fillRect(x+12+q*31,y+143,3,2);g.globalAlpha=1;
+if(i===10){g.save();g.shadowColor='#9b59ff';g.shadowBlur=24;g.fillStyle='#190d35';g.fillRect(x+32,y+38,126,31);g.strokeStyle='#a77cff';g.lineWidth=2;g.strokeRect(x+32,y+38,126,31);g.fillStyle='#e3d3ff';g.font='bold 18px Arial';g.fillText('AZNEX',x+54,y+60);g.restore()}
 }
-for(let i=0;i<65;i++){let x=(i*173)%world.w,y=(i*281)%world.h;ctx.fillStyle='#263d32';ctx.beginPath();ctx.arc(x,y,13+(i%4)*3,0,Math.PI*2);ctx.fill();ctx.fillStyle='#42634a';ctx.beginPath();ctx.arc(x-3,y-4,8,0,Math.PI*2);ctx.fill()}
-for(let i=0;i<18;i++){let x=180+(i*317)%2100,y=230+(i*197)%1400;ctx.fillStyle='#131b22';ctx.fillRect(x,y,56,25);ctx.fillStyle=['#8a4f3f','#4d7180','#a08a50'][i%3];ctx.fillRect(x+5,y+4,44,8);ctx.fillStyle='#d8c38a';ctx.fillRect(x+7,y+17,8,3);ctx.fillRect(x+40,y+17,8,3)}
-for(let i=0;i<34;i++){let x=105+(i*271)%2180,y=105+(i*193)%1580;ctx.fillStyle='#111820';ctx.fillRect(x-3,y,6,25);ctx.fillStyle='#c5a46a';ctx.fillRect(x-7,y-5,14,7);ctx.fillStyle='#f3d28a';ctx.globalAlpha=.14;ctx.beginPath();ctx.arc(x,y,34,0,Math.PI*2);ctx.fill();ctx.globalAlpha=1}
+// Park trees with layered canopies and cast shadows
+for(let i=0;i<65;i++){let x=(i*173)%world.w,y=(i*281)%world.h,r=13+(i%4)*3;
+g.fillStyle='#05090b88';g.beginPath();g.ellipse(x+8,y+12,r+5,r*.72,0,0,Math.PI*2);g.fill();
+g.fillStyle='#172a25';g.fillRect(x-3,y-1,6,18);
+g.fillStyle='#1b3c31';g.beginPath();g.arc(x,y,r,0,Math.PI*2);g.fill();
+g.fillStyle='#315a43';g.beginPath();g.arc(x-5,y-5,r*.67,0,Math.PI*2);g.fill();
+g.fillStyle='#4c7650';g.beginPath();g.arc(x-7,y-8,r*.34,0,Math.PI*2);g.fill();
+g.fillStyle='#8aa66a55';g.beginPath();g.arc(x-8,y-9,3,0,Math.PI*2);g.fill()}
+// Detailed parked cars
+for(let i=0;i<18;i++){let x=180+(i*317)%2100,y=230+(i*197)%1400,body=['#8a4f3f','#456b7c','#a08a50','#252e38'][i%4];
+g.save();g.translate(x,y);g.fillStyle='#03070aaa';g.beginPath();g.roundRect(-2,4,62,29,8);g.fill();
+g.fillStyle='#080d12';g.fillRect(4,-2,9,35);g.fillRect(46,-2,9,35);
+g.fillStyle=body;g.beginPath();g.roundRect(0,0,58,25,7);g.fill();
+g.fillStyle='#182b39';g.beginPath();g.roundRect(13,3,30,18,5);g.fill();
+g.fillStyle='#66818d';g.globalAlpha=.65;g.fillRect(16,5,11,13);g.fillRect(29,5,11,13);g.globalAlpha=1;
+g.fillStyle='#d8c38a';g.fillRect(2,5,3,5);g.fillRect(2,16,3,5);g.fillStyle='#e55c57';g.fillRect(53,5,3,5);g.fillRect(53,16,3,5);
+g.fillStyle='#080b0e';g.fillRect(8,-3,10,4);g.fillRect(39,-3,10,4);g.fillRect(8,24,10,4);g.fillRect(39,24,10,4);g.restore()}
+// Street lamps: poles, pools of warm light and glowing heads
+for(let i=0;i<34;i++){let x=105+(i*271)%2180,y=105+(i*193)%1580;
+let glow=g.createRadialGradient(x,y,2,x,y,58);glow.addColorStop(0,'#f5c87935');glow.addColorStop(1,'#f5c87900');g.fillStyle=glow;g.fillRect(x-60,y-60,120,120);
+g.fillStyle='#090e14';g.fillRect(x-2,y+1,5,28);g.fillStyle='#8e9ba0';g.fillRect(x-1,y-5,3,10);g.fillStyle='#f7d18a';g.fillRect(x-7,y-7,14,5);g.fillStyle='#fff0b8';g.fillRect(x-3,y-6,6,3)}
+// Benches, dumpsters, crates and street props
+for(let i=0;i<22;i++){let x=70+(i*331)%2200,y=180+(i*223)%1500;
+g.fillStyle='#080e13';g.fillRect(x,y+8,36,15);g.fillStyle='#53616a';g.fillRect(x,y,34,5);g.fillStyle='#283740';g.fillRect(x+3,y+6,28,5);g.fillStyle='#9a8054';g.fillRect(x+3,y+13,3,7);g.fillRect(x+27,y+13,3,7)}
 }
 function person(x,y,a,color,enemy=false){
 ctx.save();ctx.translate(x,y);ctx.rotate(a);
-ctx.fillStyle='#05080c';ctx.beginPath();ctx.ellipse(0,8,17,12,0,0,Math.PI*2);ctx.fill();
-ctx.fillStyle=enemy?'#183b39':'#27384b';ctx.fillRect(-12,-10,24,25);
-ctx.fillStyle=enemy?'#4f9384':'#647d96';ctx.fillRect(-10,-11,20,18);
-ctx.fillStyle=enemy?'#17312f':'#172638';ctx.fillRect(-13,-7,7,18);ctx.fillRect(6,-7,7,18);
-ctx.fillStyle=enemy?'#9ed8c9':'#aebdca';ctx.fillRect(-15,-5,5,13);ctx.fillRect(10,-5,5,13);
-ctx.fillStyle=enemy?'#253c3a':'#202a36';ctx.fillRect(-10,10,8,12);ctx.fillRect(3,10,8,12);
-ctx.fillStyle='#101820';ctx.fillRect(-11,20+Math.sin(frame*.22)*2,10,5);ctx.fillRect(3,20-Math.sin(frame*.22)*2,11,5);
-ctx.fillStyle=enemy?'#a9d8cd':'#d0b18a';ctx.beginPath();ctx.arc(0,-17,8,0,Math.PI*2);ctx.fill();
-ctx.fillStyle=enemy?'#18312f':'#28323d';ctx.beginPath();ctx.arc(0,-20,8,Math.PI,Math.PI*2);ctx.fill();
-ctx.fillStyle=enemy?'#3cf0d0':'#e4c27a';ctx.fillRect(3,-18,5,3);
-ctx.fillStyle=enemy?'#315d56':'#9aa8b4';ctx.fillRect(-5,-8,10,8);
-ctx.fillStyle=enemy?'#132b29':'#182431';ctx.fillRect(-15,-8,5,12);
-ctx.fillStyle=enemy?'#55b9a6':'#c1cbd2';ctx.fillRect(12,-5,13,4);
-ctx.fillStyle='#111820';ctx.fillRect(21,-6,5,6);
-ctx.fillStyle=enemy?'#2c6e63':'#d0a65f';ctx.fillRect(-8,-2,5,5);ctx.fillRect(4,-2,5,5);
+// Ground shadow and selection ring
+ctx.fillStyle='#02050899';ctx.beginPath();ctx.ellipse(3,9,19,14,0,0,Math.PI*2);ctx.fill();
+if(!enemy){ctx.strokeStyle='#45e6c4';ctx.lineWidth=2;ctx.beginPath();ctx.ellipse(0,5,18,13,0,0,Math.PI*2);ctx.stroke()}
+// Boots and legs
+ctx.fillStyle='#080d13';ctx.fillRect(-11,7,8,17);ctx.fillRect(4,7,8,17);
+ctx.fillStyle=enemy?'#263e3c':'#27374b';ctx.fillRect(-10,8,7,13);ctx.fillRect(4,8,7,13);
+ctx.fillStyle='#101820';ctx.fillRect(-12,19,10,6);ctx.fillRect(3,19,11,6);
+// Body armor with layered panels
+ctx.fillStyle=enemy?'#183b39':'#26394f';ctx.beginPath();ctx.roundRect(-13,-12,26,25,6);ctx.fill();
+ctx.fillStyle=enemy?'#39786c':'#536e88';ctx.beginPath();ctx.roundRect(-10,-11,20,19,4);ctx.fill();
+ctx.fillStyle=enemy?'#15312e':'#182638';ctx.fillRect(-8,-7,16,9);
+ctx.fillStyle=enemy?'#78c8b4':'#d0b06f';ctx.fillRect(-5,-5,10,3);
+ctx.fillStyle=enemy?'#254a44':'#71869a';ctx.fillRect(-16,-9,5,14);ctx.fillRect(11,-9,5,14);
+ctx.fillStyle=enemy?'#6ab9a7':'#b8c5ce';ctx.fillRect(-17,-7,4,10);ctx.fillRect(13,-7,4,10);
+// Backpack
+ctx.fillStyle=enemy?'#102824':'#182536';ctx.beginPath();ctx.roundRect(-7,-15,14,9,3);ctx.fill();
+// Head, helmet and visor
+ctx.fillStyle=enemy?'#b5d5c9':'#d2b895';ctx.beginPath();ctx.arc(0,-17,8,0,Math.PI*2);ctx.fill();
+ctx.fillStyle=enemy?'#102b28':'#202b3b';ctx.beginPath();ctx.arc(0,-19,9,Math.PI,Math.PI*2);ctx.fill();ctx.fillRect(-8,-20,16,4);
+ctx.fillStyle=enemy?'#42e6ca':'#a8d7e8';ctx.fillRect(2,-19,5,3);
+// Weapon silhouette, muzzle glint
+ctx.fillStyle='#101820';ctx.fillRect(12,-6,15,5);ctx.fillRect(23,-7,5,7);ctx.fillStyle=enemy?'#4ee5c9':'#d9e3e8';ctx.fillRect(25,-5,5,2);
 ctx.restore()}
 function draw(){ctx.setTransform(1,0,0,1,0,0);ctx.fillStyle='#070c13';ctx.fillRect(0,0,W,H);let camX=Math.max(0,Math.min(world.w-W/scale,player.x-W/scale/2)),camY=Math.max(0,Math.min(world.h-H/scale,player.y-H/scale/2));ctx.setTransform(scale,0,0,scale,-camX*scale,-camY*scale);worldDraw();
 nodes.forEach((n,i)=>{ctx.fillStyle=found>i?'#45d9a2':'#e8b44f';ctx.beginPath();ctx.arc(n.x,n.y,found>i?19:24,0,Math.PI*2);ctx.fill();ctx.strokeStyle='#fff8';ctx.lineWidth=3;ctx.beginPath();ctx.arc(n.x,n.y,31+Math.sin(frame*.07)*4,0,Math.PI*2);ctx.stroke();ctx.fillStyle='#101820';ctx.font='bold 15px Arial';ctx.fillText(found>i?'✓':'+',n.x-5,n.y+5)});
@@ -112,6 +154,11 @@ enemies.forEach(e=>{person(e.x,e.y,Math.atan2(player.y-e.y,player.x-e.x),'#397b7
 shots.forEach(s=>{ctx.fillStyle='#ffe28a';ctx.beginPath();ctx.arc(s.x,s.y,5,0,7);ctx.fill()});
 person(player.x,player.y,player.a,'#657d99');ctx.restore();
 const mc=document.getElementById('minimap'),m=mc.getContext('2d');m.clearRect(0,0,mc.width,mc.height);m.fillStyle='#17242d';m.fillRect(0,0,mc.width,mc.height);m.fillStyle='#3c4850';for(let x=0;x<world.w;x+=420)m.fillRect(x/world.w*mc.width,0,100/world.w*mc.width,mc.height);for(let y=0;y<world.h;y+=390)m.fillRect(0,y/world.h*mc.height,mc.width,90/world.h*mc.height);m.fillStyle='#69757a';solids.forEach(b=>m.fillRect(b.x/world.w*mc.width,b.y/world.h*mc.height,b.w/world.w*mc.width,b.h/world.h*mc.height));m.fillStyle='#e9b75a';nodes.slice(found).forEach(n=>{m.beginPath();m.arc(n.x/world.w*mc.width,n.y/world.h*mc.height,4,0,7);m.fill()});m.fillStyle='#e56b68';enemies.forEach(e=>{if(e.hp>0){m.beginPath();m.arc(e.x/world.w*mc.width,e.y/world.h*mc.height,3,0,7);m.fill()}});m.fillStyle='#43d6ed';m.beginPath();m.arc(exit.x/world.w*mc.width,exit.y/world.h*mc.height,4,0,7);m.fill();m.fillStyle='#fff';m.beginPath();m.arc(player.x/world.w*mc.width,player.y/world.h*mc.height,5,0,7);m.fill();m.strokeStyle='#fff';m.strokeRect(1,1,mc.width-2,mc.height-2);
+// Dynamic local light around the operative and active objectives
+ctx.save();ctx.globalCompositeOperation='screen';
+let px=(player.x-camX)*scale,py=(player.y-camY)*scale;
+let halo=ctx.createRadialGradient(px,py,4,px,py,Math.min(W,H)*.32);halo.addColorStop(0,'#69a9d52a');halo.addColorStop(.45,'#4c72a010');halo.addColorStop(1,'#00000000');ctx.fillStyle=halo;ctx.fillRect(0,0,W,H);
+ctx.restore();
 let grad=ctx.createRadialGradient(W/2,H/2,Math.min(W,H)*.2,W/2,H/2,Math.max(W,H)*.7);grad.addColorStop(0,'transparent');grad.addColorStop(1,'#02060bc9');ctx.setTransform(1,0,0,1,0,0);ctx.fillStyle=grad;ctx.fillRect(0,0,W,H)}
 function update(){if(!started||done||paused)return;frame++;let dx=(keys.d||keys.ArrowRight?1:0)-(keys.a||keys.ArrowLeft?1:0),dy=(keys.s||keys.ArrowDown?1:0)-(keys.w||keys.ArrowUp?1:0);if(joy){dx=joy.dx;dy=joy.dy}let l=Math.hypot(dx,dy)||1;if(dx||dy){dx/=l;dy/=l}let sprint=(keys.Shift||keys.shift)&&player.stamina>1&&!!(dx||dy);let target=player.speed*(sprint?1.55:1);if(sprint)player.stamina=Math.max(0,player.stamina-.55);else player.stamina=Math.min(100,player.stamina+.22);player.vx+=(dx*target-player.vx)*.22;player.vy+=(dy*target-player.vy)*.22;if(!dx&&!dy){player.vx*=.78;player.vy*=.78}movePlayer(player.vx,player.vy);
 let wx=player.x,wy=player.y; if(mouse.active){let rect=c.getBoundingClientRect();let camX=Math.max(0,Math.min(world.w-W/scale,player.x-W/scale/2)),camY=Math.max(0,Math.min(world.h-H/scale,player.y-H/scale/2));player.a=Math.atan2(mouse.y*devicePixelRatio/scale+camY-player.y,mouse.x*devicePixelRatio/scale+camX-player.x)}
