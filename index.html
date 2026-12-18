@@ -304,5 +304,66 @@ addEventListener('keyup',e=>{if(e.key.toLowerCase()==='r')lastReloadKey=false});
 const oldCampaignDraw=draw;draw=function(){oldCampaignDraw();if(storyTimer&&frame>storyTimer)storyToast.style.opacity='0';alarmHud.textContent='УРОВЕНЬ ТРЕВОГИ · '+alarm};
 const oldCampaignUpdate=update;update=function(){oldCampaignUpdate();if(!started||done||paused)return;if(frame>=reloadUntil&&ammo===0)ammoText.textContent='ИМПУЛЬСЫ: 0/'+maxAmmo+' · ПЕРЕЗАРЯДИ';if(frame%240===0&&alarm>0)alarm=Math.max(0,alarm-.15)};
 
-})();
+
+
+/* AZNEX SHELTER 1.0 */
+const shelterStyle=document.createElement('style');
+shelterStyle.textContent=`
+#shelter{position:fixed;inset:0;z-index:30;display:flex;align-items:center;justify-content:center;padding:14px;background:radial-gradient(ellipse at 50% 35%,#263b4c,#050912);font-family:Arial,sans-serif}
+#shelter .room{position:relative;width:min(980px,100%);height:min(690px,94dvh);overflow:hidden;border:1px solid #78b8c477;border-radius:18px;background:linear-gradient(180deg,#182b39,#0b1722 58%,#07101a);box-shadow:0 0 70px #000d,inset 0 0 60px #5eb4d01a;padding:clamp(14px,3vw,28px)}
+#shelter .ceiling{position:absolute;left:0;right:0;top:0;height:12px;background:linear-gradient(90deg,#243b49,#a6d7d8,#243b49);box-shadow:0 0 28px #78d6e9}
+#shelter .head{position:relative;display:flex;justify-content:space-between;gap:12px;align-items:center;border-bottom:1px solid #8ab7c344;padding:8px 0 15px}
+#shelter .brand{font-size:clamp(18px,3vw,27px);font-weight:900;letter-spacing:3px;color:#d7eaff}
+#shelter .brand small{display:block;color:#75d5d9;font-size:9px;letter-spacing:4px;margin-top:4px}
+#shelter .live{font-size:10px;letter-spacing:2px;color:#8cf2c7;border:1px solid #56cba677;border-radius:20px;padding:8px 11px;white-space:nowrap}
+#shelter .layout{position:relative;display:grid;grid-template-columns:1.15fr .85fr;gap:15px;margin-top:17px;height:calc(100% - 150px)}
+#shelter .screen{border:1px solid #6d9bab66;border-radius:12px;background:linear-gradient(145deg,#101f2b,#09131e);padding:15px;min-height:0}
+#shelter h2{font-size:12px;letter-spacing:2px;color:#8bd9e7;margin:0 0 12px}
+#shelter .radar{height:190px;position:relative;overflow:hidden;border:1px solid #438e9b88;border-radius:8px;background:radial-gradient(circle,#1a4b54 0,#102c37 42%,#081923 75%);display:grid;place-items:center}
+#shelter .radar:before,#shelter .radar:after{content:"";position:absolute;border:1px solid #6ce1d044;border-radius:50%;width:75%;height:140%}
+#shelter .radar:after{width:42%;height:80%}
+#shelter .sweep{position:absolute;width:50%;height:2px;left:50%;top:50%;transform-origin:left;background:linear-gradient(90deg,#7fffe0aa,transparent);animation:sweep 4s linear infinite}
+@keyframes sweep{to{transform:rotate(360deg)}}
+#shelter .blip{position:absolute;width:7px;height:7px;border-radius:50%;background:#ff727d;box-shadow:0 0 12px #ff596a;animation:blink 1.3s infinite}
+@keyframes blink{50%{opacity:.2}}
+#shelter .news{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:12px}
+#shelter .item{border-left:3px solid #d4a75d;background:#172633;padding:9px 11px;border-radius:5px;color:#d4e0e9;font-size:11px;line-height:1.45}
+#shelter .item b{display:block;color:#f0c77c;font-size:9px;letter-spacing:1px;margin-bottom:3px}
+#shelter .signal{color:#9ce8e7;font-size:11px;line-height:1.5;background:#0a202a;border:1px solid #398b8b66;border-radius:8px;padding:12px;margin-top:10px;min-height:70px}
+#shelter .stats{display:grid;grid-template-columns:1fr 1fr;gap:8px;margin-top:12px}
+#shelter .stat{background:#172633;border:1px solid #64899b44;padding:9px;border-radius:7px;color:#8ea9b9;font-size:9px}
+#shelter .stat strong{display:block;color:#f0f5fa;font-size:16px;margin-top:4px}
+#shelter .actions{position:relative;display:flex;gap:10px;align-items:center;justify-content:space-between;margin-top:14px}
+#shelter button{font-size:11px;letter-spacing:1px;padding:12px 16px;border-radius:8px;cursor:pointer}
+#shelter #leaveHQ{flex:1;background:linear-gradient(110deg,#176b70,#1a9c8d);border:1px solid #8cf5db;color:white;box-shadow:0 0 22px #25c9a333}
+#shelter #radioHQ,#shelter #muteHQ{background:#152838;border:1px solid #7195a9;color:#dceaf2}
+#shelter .foot{position:absolute;bottom:10px;left:25px;right:25px;text-align:center;color:#75909f;font-size:9px;letter-spacing:1px}
+@media(max-width:650px){#shelter{padding:7px}#shelter .room{height:96dvh;padding:12px;border-radius:12px}#shelter .layout{grid-template-columns:1fr;gap:8px;margin-top:10px;height:calc(100% - 138px);overflow:auto}#shelter .screen{padding:10px}#shelter .radar{height:115px}#shelter .news{gap:6px}#shelter .item{font-size:9px;padding:7px}#shelter .stats{margin-top:8px}#shelter .actions{gap:6px;margin-top:9px;flex-wrap:wrap}#shelter button{padding:11px 9px;font-size:9px}#shelter #leaveHQ{min-width:100%}#shelter .foot{display:none}}
+`;
+document.head.appendChild(shelterStyle);
+const shelter=document.createElement('div');shelter.id='shelter';
+shelter.innerHTML=`<div class="room"><div class="ceiling"></div>
+<div class="head"><div class="brand">AZNEX HQ <small>ПОДЗЕМНОЕ УКРЫТИЕ · ДУШАНБЕ 2049</small></div><div class="live">● СИСТЕМА АКТИВНА</div></div>
+<div class="layout"><section class="screen"><h2>ЦЕНТР НАБЛЮДЕНИЯ / ГОРОДСКАЯ СЕТЬ</h2>
+<div class="radar"><div class="sweep"></div><span class="blip" style="left:28%;top:35%"></span><span class="blip" style="left:68%;top:62%"></span><span class="blip" style="left:52%;top:25%"></span><span style="z-index:1;color:#8de8d7;font-size:10px;letter-spacing:3px">DUSHANBE · SIGNAL LOST</span></div>
+<div class="news"><div class="item"><b>ЭКСТРЕННЫЕ НОВОСТИ</b>Центральные кварталы обесточены. Связь с городскими службами потеряна.</div><div class="item"><b>СИГНАЛ ТРЕВОГИ</b>Неизвестные группы замечены возле проспекта Рудаки.</div><div class="item"><b>ПЕРЕХВАТ AZNEX</b>Три узла связи продолжают подавать слабый сигнал.</div><div class="item"><b>ПРЕДУПРЕЖДЕНИЕ</b>Выходить за пределы укрытия без припасов опасно.</div></div></section>
+<section class="screen"><h2>РАДИО · ДИСПЕТЧЕРСКАЯ</h2><div class="signal" id="hqSignal">[ОЖИДАНИЕ ПЕРЕДАЧИ]<br>«Штаб AZNEX вызывает оперативника. Городская сеть молчит. Мы засекли три нестабильных сигнала. Решение о выходе остаётся за тобой».</div>
+<div class="stats"><div class="stat">ЭНЕРГИЯ<strong id="hqEnergy">100%</strong></div><div class="stat">КРЕДИТЫ<strong id="hqCredits">180</strong></div><div class="stat">УРОВЕНЬ<strong id="hqLevel">1</strong></div><div class="stat">УЗЛЫ СВЯЗИ<strong>0 / 3</strong></div></div><div class="signal">Цель: восстановить сеть, собрать припасы и вернуться в безопасную зону.</div></section></div>
+<div class="actions"><button id="radioHQ">▶ ПРОСЛУШАТЬ СИГНАЛ</button><button id="muteHQ">ЗВУК: ВКЛ</button><button id="leaveHQ">ВЫЙТИ В ГОРОД</button></div><div class="foot">УКРЫТИЕ AZNEX · ПОДГОТОВЬСЯ И ВЕРНИСЬ В ЛЮБОЙ МОМЕНТ</div></div>`;
+document.body.appendChild(shelter);
+function hqRefresh(){document.getElementById('hqEnergy').textContent=Math.max(0,Math.ceil(player.hp))+'%';document.getElementById('hqCredits').textContent=city2.credits;document.getElementById('hqLevel').textContent=city2.level}
+function hqRadio(){beep(180,.18,'sawtooth');setTimeout(()=>beep(420,.12,'square'),170);setTimeout(()=>beep(310,.2,'triangle'),360);document.getElementById('hqSignal').innerHTML='[ПЕРЕХВАЧЕННАЯ ПЕРЕДАЧА]<br>«...если кто-то слышит... центр Душанбе потерян. Три ретранслятора ещё работают. Не доверяйте неизвестным сигналам. Повторяю: не доверяйте...»'}
+document.getElementById('radioHQ').onclick=hqRadio;
+document.getElementById('muteHQ').onclick=()=>{soundOn=!soundOn;document.getElementById('muteHQ').textContent='ЗВУК: '+(soundOn?'ВКЛ':'ВЫКЛ');document.getElementById('sound').textContent='ЗВУК: '+(soundOn?'ВКЛ':'ВЫКЛ');if(soundOn)beep(620,.1)};
+let hqOsc=[];
+function hqAmbient(){if(!soundOn||!audioCtx||hqOsc.length)return;try{const o=audioCtx.createOscillator(),g=audioCtx.createGain();o.type='sine';o.frequency.value=48;g.gain.value=.012;o.connect(g);g.connect(audioCtx.destination);o.start();hqOsc.push(o)}catch(e){}}
+function hqStopAmbient(){hqOsc.forEach(o=>{try{o.stop()}catch(e){}});hqOsc=[]}
+document.getElementById('leaveHQ').onclick=()=>{started=true;paused=false;shelter.style.display='none';document.getElementById('overlay').style.display='none';hqAmbient();showStory('ВЫХОД ИЗ УКРЫТИЯ','Ты покидаешь штаб AZNEX. Активируй три узла связи и возвращайся, когда понадобится.');beep(680,.12)};
+document.getElementById('c2base').onclick=()=>{if(Math.hypot(player.x-base.x,player.y-base.y)>145){c2show('ШТАБ AZNEX','<p>Штаб находится в юго-восточном секторе. Найди его на карте и подойди ближе.</p>');return}hqStopAmbient();started=false;paused=false;player.x=base.x;player.y=base.y;panel.style.display='none';shelter.style.display='flex';hqRefresh();beep(300,.14,'triangle')};
+const oldSoundClick=document.getElementById('sound').onclick;
+document.getElementById('sound').onclick=()=>{oldSoundClick();if(!soundOn)hqStopAmbient()};
+document.getElementById('start').onclick=()=>{started=false;player.x=base.x;player.y=base.y;document.getElementById('overlay').style.display='none';shelter.style.display='flex';hqRefresh();beep(520,.12)};
+player.x=base.x;player.y=base.y;document.getElementById('overlay').style.display='none';shelter.style.display='flex';hqRefresh();
+
+})();;
 </script></body></html>
