@@ -1,0 +1,53 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,maximum-scale=1,user-scalable=no">
+<title>AZNEX NIGHT CITY</title>
+<style>
+*{box-sizing:border-box}html,body{margin:0;width:100%;height:100%;overflow:hidden;background:#080d17;color:#fff;font-family:Arial,sans-serif}canvas{display:block;width:100%;height:100%;touch-action:none}#hud{position:fixed;inset:12px 12px auto;display:flex;justify-content:space-between;pointer-events:none;text-shadow:0 2px 5px #000;font-weight:bold;font-size:14px}#mission{position:fixed;top:48px;left:50%;transform:translateX(-50%);text-align:center;font-size:12px;color:#c6d9ed;text-shadow:0 2px 5px #000;pointer-events:none}#overlay{position:fixed;inset:0;background:linear-gradient(#07101ddd,#07101d99),radial-gradient(ellipse at center,#19344b,#050912);display:flex;align-items:center;justify-content:center;text-align:center;padding:24px}#panel{max-width:520px}h1{font-size:clamp(34px,8vw,64px);letter-spacing:5px;margin:0;color:#f4bd55;text-shadow:0 0 25px #d88735}p{color:#c1cfdd;line-height:1.6}button{border:1px solid #eab34d;background:#bd7925;color:white;padding:15px 28px;font-weight:bold;letter-spacing:2px;border-radius:5px;font-size:15px}#hint{position:fixed;bottom:10px;left:0;right:0;text-align:center;color:#b8c7d6aa;font-size:11px;pointer-events:none}
+</style>
+</head>
+<body>
+<canvas id="game"></canvas>
+<div id="hud"><span id="hp">ЭНЕРГИЯ: 100</span><span id="score">ОЧКИ: 0</span></div>
+<div id="mission">МИССИЯ: НАЙДИ РЕТРАНСЛЯТОР — 0/3</div>
+<div id="hint">WASD / стрелки — движение · мышь — направление импульса · пробел — импульс · телефон: левый край — движение, правый — импульс</div>
+<div id="overlay"><div id="panel"><h1>AZNEX<br>NIGHT CITY</h1><p>Душанбе, 2049 год. Город погрузился во тьму после сбоя энергосети. Найди три узла связи, активируй ретранслятор и доберись до точки эвакуации. Избегай теневых дронов.</p><p>Исследуй улицы, дворы и освещённые кварталы. Каждый найденный узел приближает восстановление города.</p><button id="start">НАЧАТЬ МИССИЮ</button></div></div>
+<script>
+(()=>{const c=document.getElementById('game'),ctx=c.getContext('2d');let W,H,scale=1;
+function resize(){W=c.width=innerWidth*devicePixelRatio;H=c.height=innerHeight*devicePixelRatio;scale=devicePixelRatio}addEventListener('resize',resize);resize();
+const world={w:2400,h:1800},player={x:1200,y:900,a:0,hp:100,speed:3.2};let keys={},mouse={x:0,y:0,down:false},shots=[],enemies=[],score=0,found=0,started=false,done=false,frame=0,joy=null;
+const nodes=[{x:450,y:420},{x:1880,y:520},{x:1200,y:1450}],exit={x:2180,y:1530};
+for(let i=0;i<24;i++){let x=160+(i%6)*400,y=150+Math.floor(i/6)*390;enemies.push({x:x+100,y:y+100,hp:2,s:0.7+Math.random()*.45,phase:Math.random()*6})}
+function worldDraw(){ctx.fillStyle='#18232a';ctx.fillRect(0,0,world.w,world.h);
+ctx.fillStyle='#30383b';for(let x=0;x<world.w;x+=420)ctx.fillRect(x,0,100,world.h);for(let y=0;y<world.h;y+=390)ctx.fillRect(0,y,world.w,90);
+ctx.strokeStyle='#c3a96a55';ctx.lineWidth=3;ctx.setLineDash([22,24]);for(let x=50;x<world.w;x+=420){ctx.beginPath();ctx.moveTo(x+50,0);ctx.lineTo(x+50,world.h);ctx.stroke()}for(let y=45;y<world.h;y+=390){ctx.beginPath();ctx.moveTo(0,y);ctx.lineTo(world.w,y);ctx.stroke()}ctx.setLineDash([]);
+for(let i=0;i<42;i++){let col=i%7,row=Math.floor(i/7),x=145+col*330+(row%2)*45,y=130+row*270;ctx.fillStyle='#3a444b';ctx.fillRect(x,y,190,150);ctx.fillStyle='#252f39';ctx.fillRect(x+9,y+9,172,132);ctx.fillStyle='#dba85a';for(let wx=0;wx<4;wx++)for(let wy=0;wy<3;wy++){ctx.globalAlpha=.25+((i+wx+wy)%4)*.12;ctx.fillRect(x+22+wx*40,y+22+wy*35,17,14)}ctx.globalAlpha=1;ctx.fillStyle='#171f27';ctx.fillRect(x+78,y+95,34,55);ctx.fillStyle='#56616a';ctx.fillRect(x+5,y+5,180,5)}
+for(let i=0;i<65;i++){let x=(i*173)%world.w,y=(i*281)%world.h;ctx.fillStyle='#263d32';ctx.beginPath();ctx.arc(x,y,13+(i%4)*3,0,Math.PI*2);ctx.fill();ctx.fillStyle='#42634a';ctx.beginPath();ctx.arc(x-3,y-4,8,0,Math.PI*2);ctx.fill()}
+for(let i=0;i<18;i++){let x=180+(i*317)%2100,y=230+(i*197)%1400;ctx.fillStyle='#131b22';ctx.fillRect(x,y,56,25);ctx.fillStyle=['#8a4f3f','#4d7180','#a08a50'][i%3];ctx.fillRect(x+5,y+4,44,8);ctx.fillStyle='#d8c38a';ctx.fillRect(x+7,y+17,8,3);ctx.fillRect(x+40,y+17,8,3)}
+}
+function person(x,y,a,color,enemy=false){ctx.save();ctx.translate(x,y);ctx.rotate(a);ctx.fillStyle='#080b10';ctx.beginPath();ctx.ellipse(0,7,15,10,0,0,Math.PI*2);ctx.fill();ctx.fillStyle=color;ctx.fillRect(-10,-12,20,25);ctx.fillStyle=enemy?'#b4e5da':'#b6c5d0';ctx.beginPath();ctx.arc(0,-17,8,0,Math.PI*2);ctx.fill();ctx.fillStyle=enemy?'#3cf0d0':'#d7a75a';ctx.fillRect(3,-20,5,3);ctx.fillStyle='#27313b';ctx.fillRect(-12,3,8,12);ctx.fillRect(4,3,8,12);ctx.restore()}
+function draw(){ctx.setTransform(1,0,0,1,0,0);ctx.fillStyle='#070c13';ctx.fillRect(0,0,W,H);let camX=Math.max(0,Math.min(world.w-W/scale,player.x-W/scale/2)),camY=Math.max(0,Math.min(world.h-H/scale,player.y-H/scale/2));ctx.setTransform(scale,0,0,scale,-camX*scale,-camY*scale);worldDraw();
+nodes.forEach((n,i)=>{ctx.fillStyle=found>i?'#45d9a2':'#e8b44f';ctx.beginPath();ctx.arc(n.x,n.y,found>i?19:24,0,Math.PI*2);ctx.fill();ctx.strokeStyle='#fff8';ctx.lineWidth=3;ctx.beginPath();ctx.arc(n.x,n.y,31+Math.sin(frame*.07)*4,0,Math.PI*2);ctx.stroke();ctx.fillStyle='#101820';ctx.font='bold 15px Arial';ctx.fillText(found>i?'✓':'+',n.x-5,n.y+5)});
+ctx.fillStyle='#42c9e8';ctx.beginPath();ctx.arc(exit.x,exit.y,26,0,Math.PI*2);ctx.fill();ctx.fillStyle='#fff';ctx.font='bold 12px Arial';ctx.fillText('EVAC',exit.x-15,exit.y+4);
+enemies.forEach(e=>{person(e.x,e.y,Math.atan2(player.y-e.y,player.x-e.x),'#397b75',true);ctx.fillStyle='#e55';ctx.fillRect(e.x-13,e.y-31,26,4);ctx.fillStyle='#5e9';ctx.fillRect(e.x-13,e.y-31,26*(e.hp/2),4)});
+shots.forEach(s=>{ctx.fillStyle='#ffe28a';ctx.beginPath();ctx.arc(s.x,s.y,5,0,7);ctx.fill()});
+person(player.x,player.y,player.a,'#657d99');ctx.restore();
+let grad=ctx.createRadialGradient(W/2,H/2,Math.min(W,H)*.2,W/2,H/2,Math.max(W,H)*.7);grad.addColorStop(0,'transparent');grad.addColorStop(1,'#02060bc9');ctx.setTransform(1,0,0,1,0,0);ctx.fillStyle=grad;ctx.fillRect(0,0,W,H)}
+function update(){if(!started||done)return;frame++;let dx=(keys.d||keys.ArrowRight?1:0)-(keys.a||keys.ArrowLeft?1:0),dy=(keys.s||keys.ArrowDown?1:0)-(keys.w||keys.ArrowUp?1:0);if(joy){dx=joy.dx;dy=joy.dy}let l=Math.hypot(dx,dy)||1;player.x=Math.max(25,Math.min(world.w-25,player.x+dx/l*player.speed));player.y=Math.max(25,Math.min(world.h-25,player.y+dy/l*player.speed));
+let wx=player.x,wy=player.y; if(mouse.active){let rect=c.getBoundingClientRect();let camX=Math.max(0,Math.min(world.w-W/scale,player.x-W/scale/2)),camY=Math.max(0,Math.min(world.h-H/scale,player.y-H/scale/2));player.a=Math.atan2(mouse.y*devicePixelRatio/scale+camY-player.y,mouse.x*devicePixelRatio/scale+camX-player.x)}
+if((keys[' ']||mouse.down)&&frame%13===0)shots.push({x:player.x+Math.cos(player.a)*20,y:player.y+Math.sin(player.a)*20,vx:Math.cos(player.a)*10,vy:Math.sin(player.a)*10,t:55});
+shots.forEach(s=>{s.x+=s.vx;s.y+=s.vy;s.t--;enemies.forEach(e=>{if(e.hp>0&&Math.hypot(e.x-s.x,e.y-s.y)<22){e.hp=0;s.t=0;score+=10}})});shots=shots.filter(s=>s.t>0);
+enemies.forEach(e=>{if(e.hp<=0)return;let a=Math.atan2(player.y-e.y,player.x-e.x),d=Math.hypot(player.x-e.x,player.y-e.y);if(d<430){e.x+=Math.cos(a)*e.s;e.y+=Math.sin(a)*e.s}if(d<28&&frame%35===0)player.hp-=5});
+nodes.forEach(n=>{if(Math.hypot(player.x-n.x,player.y-n.y)<38&&found<=nodes.indexOf(n)){found++;score+=100}});
+document.getElementById('hp').textContent='ЭНЕРГИЯ: '+Math.max(0,player.hp);document.getElementById('score').textContent='ОЧКИ: '+score;document.getElementById('mission').textContent='МИССИЯ: НАЙДИ РЕТРАНСЛЯТОР — '+found+'/3';
+if(found===3&&Math.hypot(player.x-exit.x,player.y-exit.y)<55)end(true);if(player.hp<=0)end(false)}
+function end(win){done=true;document.getElementById('overlay').style.display='flex';document.getElementById('panel').innerHTML='<h1>'+(win?'МИССИЯ<br>ВЫПОЛНЕНА':'МИССИЯ<br>ПРОВАЛЕНА')+'</h1><p>'+(win?'Связь восстановлена. Эвакуация началась.':'Энергия закончилась. Попробуй ещё раз.')+'</p><p>Результат: '+score+' очков</p><button onclick="location.reload()">ИГРАТЬ СНОВА</button>'}
+function loop(){update();draw();requestAnimationFrame(loop)}loop();
+document.getElementById('start').onclick=()=>{started=true;document.getElementById('overlay').style.display='none'};
+addEventListener('keydown',e=>{keys[e.key]=true;if(e.key===' ')e.preventDefault()});addEventListener('keyup',e=>keys[e.key]=false);
+c.addEventListener('pointerdown',e=>{let r=c.getBoundingClientRect();mouse.x=e.clientX-r.left;mouse.y=e.clientY-r.top;mouse.active=true;if(e.clientX<innerWidth*.42&&e.pointerType==='touch')joy={dx:0,dy:0};else mouse.down=true});
+c.addEventListener('pointermove',e=>{let r=c.getBoundingClientRect();mouse.x=e.clientX-r.left;mouse.y=e.clientY-r.top;if(joy&&e.pointerType==='touch'){let dx=(e.clientX-innerWidth*.2)/(innerWidth*.18),dy=(e.clientY-innerHeight*.75)/(innerHeight*.2);joy.dx=Math.max(-1,Math.min(1,dx));joy.dy=Math.max(-1,Math.min(1,dy))}});
+function release(){mouse.down=false;joy=null}c.addEventListener('pointerup',release);c.addEventListener('pointercancel',release);
+})();
+</script></body></html>
