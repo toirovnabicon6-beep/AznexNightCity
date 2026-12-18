@@ -184,6 +184,7 @@ for(let i=0;i<16;i++){let x=80+(i*293)%1640,y=300+(i*347)%2200;g.fillStyle='#0b1
 for(let i=0;i<42;i++){let x=60+(i*193)%1680,y=100+(i*257)%2450;g.fillStyle='#f0c879';g.globalAlpha=.65;g.beginPath();g.arc(x,y,3,0,7);g.fill();g.globalAlpha=1;g.fillStyle='#899394';g.fillRect(x-1,y+2,2,12)}
 }
 function person(x,y,a,color,enemy=false,walk=0,bodyAngle=a){
+ if(!enemy)color=aznexSuitColor||color;
  ctx.save();ctx.translate(x,y);ctx.rotate(bodyAngle+Math.PI/2);
  const step=Math.sin(walk)*2.7,step2=Math.sin(walk+Math.PI)*2.7;
  ctx.fillStyle='rgba(0,0,0,.55)';ctx.beginPath();ctx.ellipse(1,8,17,23,0,0,Math.PI*2);ctx.fill();
@@ -561,6 +562,150 @@ function stopScore(){music.on=false;if(music.timer){clearInterval(music.timer);m
 function startScore(){if(music.on)return;try{audioCtx=audioCtx||new(window.AudioContext||window.webkitAudioContext)();if(audioCtx.state==='suspended')audioCtx.resume();music.on=true;musicBtn.textContent='МУЗЫКА: ВЫКЛ';const master=audioCtx.createGain();master.gain.value=.24;master.connect(audioCtx.destination);music.nodes.push(master);const drone=audioCtx.createOscillator(),dg=audioCtx.createGain();drone.type='sawtooth';drone.frequency.value=55;dg.gain.value=.10;drone.connect(dg);dg.connect(master);drone.start();music.nodes.push(drone);const pad=audioCtx.createOscillator(),pg=audioCtx.createGain();pad.type='triangle';pad.frequency.value=82.41;pg.gain.value=.045;pad.connect(pg);pg.connect(master);pad.start();music.nodes.push(pad);const lfo=audioCtx.createOscillator(),lg=audioCtx.createGain();lfo.frequency.value=.12;lg.gain.value=9;lfo.connect(lg);lg.connect(pad.frequency);lfo.start();music.nodes.push(lfo);const pulse=()=>{if(!music.on)return;const t=audioCtx.currentTime,o=audioCtx.createOscillator(),g=audioCtx.createGain();o.type='sine';o.frequency.setValueAtTime(68,t);o.frequency.exponentialRampToValueAtTime(34,t+.42);g.gain.setValueAtTime(.0001,t);g.gain.exponentialRampToValueAtTime(.13,t+.025);g.gain.exponentialRampToValueAtTime(.0001,t+.48);o.connect(g);g.connect(master);o.start(t);o.stop(t+.5)};pulse();music.timer=setInterval(pulse,1450)}catch(e){music.on=false;musicBtn.textContent='МУЗЫКА: НЕДОСТУПНА'}}
 musicBtn.onclick=()=>music.on?stopScore():startScore();
 if(innerWidth<700)musicBtn.style.cssText+=';right:8px;bottom:142px;padding:6px 8px;font-size:8px';
+
+
+/* AZNEX CITY REALISM 5.0 — LIVING CITY, FACILITIES & CHAPTER 02 */
+let aznexSuitColor='#536e88';
+let aznexCityRoom=null;
+let aznexRoomX=0,aznexRoomY=0,aznexRoomTick=0;
+let aznexLabUnlocked=!!savedCity.labUnlocked;
+let aznexLabDone=!!savedCity.labDone;
+let aznexCityPeopleTick=0;
+const aznexFacilities=[
+ {id:'store',name:'МИНИ-МАРКЕТ',sub:'МАГАЗИН У ДОМА',color:'#d5ad68'},
+ {id:'hospital',name:'ГОРОДСКАЯ БОЛЬНИЦА',sub:'МЕДИЦИНСКИЙ БЛОК',color:'#75d8c5'},
+ {id:'police',name:'ОТДЕЛЕНИЕ ПОЛИЦИИ',sub:'ДЕЖУРНАЯ ЧАСТЬ',color:'#83a9df'},
+ {id:'parking',name:'ПОДЗЕМНЫЙ ПАРКИНГ',sub:'АВТОСТОЯНКА',color:'#a7aeb7'},
+ {id:'lab',name:'СЕКРЕТНАЯ ЛАБОРАТОРИЯ',sub:'ГЛАВА 02 · ЗАКРЫТЫЙ ОБЪЕКТ',color:'#c18bfa'}
+];
+const aznexRoomNames={store:'МИНИ-МАРКЕТ',hospital:'ГОРОДСКАЯ БОЛЬНИЦА',police:'ОТДЕЛЕНИЕ ПОЛИЦИИ',parking:'ПОДЗЕМНЫЙ ПАРКИНГ',lab:'СЕКРЕТНАЯ ЛАБОРАТОРИЯ'};
+const aznex5Style=document.createElement('style');
+aznex5Style.textContent=`
+#aznex5menu{position:fixed;z-index:30;left:50%;top:50%;transform:translate(-50%,-50%);width:min(410px,92vw);max-height:84vh;overflow:auto;padding:17px;background:#081522f5;border:1px solid #78c8d8;border-radius:15px;color:#edf7fa;box-shadow:0 18px 70px #000b;font:12px Arial}
+#aznex5menu h2{margin:0 0 8px;color:#9fe6e8;letter-spacing:1px}
+#aznex5menu p{color:#aebfc8;line-height:1.45}
+#aznex5menu button{width:100%;margin:5px 0;padding:11px;border-radius:8px;background:#142b3a;border:1px solid #527b8c;color:white;font-weight:bold}
+#aznex5menu .minor{background:#101c29;border-color:#465664}
+#aznex5roombar{position:fixed;z-index:31;left:50%;top:10px;transform:translateX(-50%);width:min(420px,94vw);display:none;text-align:center;color:#effaff;font:bold 11px Arial;text-shadow:0 2px 5px #000}
+#aznex5roombar div{background:#071722e8;border:1px solid #6cc8d4;border-radius:10px;padding:9px}
+#aznex5roombar button{margin:7px 4px 0;padding:10px 13px;border-radius:8px;border:1px solid #83d8d0;background:#12645e;color:white;font-weight:bold}
+#aznex5roombar button.secondary{background:#182839;border-color:#7792a5}
+#aznex5open{background:#142a39!important;border-color:#73c8d6!important}
+@media(max-width:700px){#aznex5menu{padding:13px}#aznex5roombar{top:7px;font-size:10px}}
+`;
+document.head.appendChild(aznex5Style);
+const aznex5menu=document.createElement('div');aznex5menu.id='aznex5menu';aznex5menu.style.display='none';document.body.appendChild(aznex5menu);
+const aznex5roombar=document.createElement('div');aznex5roombar.id='aznex5roombar';document.body.appendChild(aznex5roombar);
+const aznex5nav=document.createElement('button');aznex5nav.id='aznex5open';aznex5nav.textContent='ГОРОД 5.0';aznex5nav.onclick=aznex5ShowMenu;
+document.getElementById('city2ui').appendChild(aznex5nav);
+function aznex5ShowMenu(){
+ aznex5menu.style.display='block';
+ aznex5menu.innerHTML='<h2>AZNEX NIGHT CITY · 5.0</h2><p>ЖИВОЙ ГОРОД · СЛУЖБЫ · ГЛАВА 02</p>'+
+ '<p>Кредиты: <b>'+city2.credits+'</b> · Уровень: <b>'+city2.level+'</b></p>'+
+ '<button id="az5custom">ПЕРСОНАЖ И ЭКИПИРОВКА</button>'+
+ aznexFacilities.map(v=>'<button data-room="'+v.id+'">'+v.name+'<br><small>'+v.sub+'</small></button>').join('')+
+ '<p>'+(aznexLabDone?'ГЛАВА 02: ДАННЫЕ ЛАБОРАТОРИИ ПОЛУЧЕНЫ':aznexLabUnlocked?'ГЛАВА 02: ДОБЕРИСЬ ДО ЛАБОРАТОРИИ':'ГЛАВА 02: ПЕРЕХВАЧЕН ЗАШИФРОВАННЫЙ СИГНАЛ')+'</p>'+
+ '<button class="minor" id="az5close">ЗАКРЫТЬ</button>';
+ document.getElementById('az5close').onclick=()=>aznex5menu.style.display='none';
+ document.getElementById('az5custom').onclick=aznex5Customizer;
+ aznex5menu.querySelectorAll('[data-room]').forEach(b=>b.onclick=()=>aznex5Enter(b.dataset.room));
+}
+function aznex5Customizer(){
+ const colors=[['СИНЕ-СЕРЫЙ','#536e88'],['ТЁМНО-ЗЕЛЁНЫЙ','#477b68'],['ПЕСОЧНЫЙ','#a58a60'],['ГРАФИТОВЫЙ','#555c68'],['БОРДОВЫЙ','#86566a']];
+ aznex5menu.innerHTML='<h2>ВНЕШНОСТЬ ОПЕРАТИВНИКА</h2><p>Выбери цвет полевой формы. Изменение применяется сразу.</p>'+
+ colors.map(v=>'<button data-color="'+v[1]+'">'+v[0]+'</button>').join('')+
+ '<button class="minor" id="az5back">НАЗАД</button>';
+ aznex5menu.querySelectorAll('[data-color]').forEach(b=>b.onclick=()=>{aznexSuitColor=b.dataset.color;saveCity();aznex5Customizer()});
+ document.getElementById('az5back').onclick=aznex5ShowMenu;
+}
+function aznex5Enter(id){
+ if(id==='lab'&&!aznexLabUnlocked&&!aznexLabDone){
+  aznex5menu.innerHTML='<h2>ДОСТУП ЗАПРЕЩЁН</h2><p>Сначала найди фрагмент зашифрованной передачи в городе. Штаб AZNEX отметил подозрительный сигнал.</p><button id="az5ok">ПОНЯТНО</button>';
+  document.getElementById('az5ok').onclick=aznex5ShowMenu;return;
+ }
+ aznex5menu.style.display='none';aznexCityRoom=id;aznexRoomX=0;aznexRoomY=175;aznexRoomTick=0;
+ started=true;paused=false;hqInside=false;
+ aznex5roombar.style.display='block';aznex5RoomBar();
+}
+function aznex5RoomBar(){
+ const labels={store:'Подойди к кассе и нажми «ДЕЙСТВИЕ».',hospital:'Медперсонал готов восстановить энергию.',police:'Дежурный передал сводку по району.',parking:'В подземном паркинге найден служебный терминал.',lab:'Архив AZNEX: секретный объект и сигнал главы 02.'};
+ aznex5roombar.innerHTML='<div>'+aznexRoomNames[aznexCityRoom]+'<br><span style="color:#9bd6d7;font-weight:normal">'+labels[aznexCityRoom]+'</span><br><button id="az5action">ДЕЙСТВИЕ</button><button class="secondary" id="az5exit">ВЫЙТИ В ГОРОД</button><p style="margin:6px 0 0;font-weight:normal">Перемещение: джойстик / WASD</p></div>';
+ document.getElementById('az5action').onclick=aznex5RoomAction;
+ document.getElementById('az5exit').onclick=aznex5Exit;
+}
+function aznex5RoomAction(){
+ const id=aznexCityRoom;
+ if(id==='store'){
+  if(city2.credits>=20){city2.credits-=20;ammo=Math.min(maxAmmo,ammo+8);saveCity();c2show('ПОКУПКА В МИНИ-МАРКЕТЕ','<p>Получено 8 энергетических импульсов. Остаток: '+city2.credits+' кредитов.</p>')}
+  else c2show('НЕДОСТАТОЧНО КРЕДИТОВ','<p>Пополнение боезапаса стоит 20 кредитов.</p>');
+ }else if(id==='hospital'){
+  if(city2.credits>=30&&player.hp<player.maxHp){city2.credits-=30;player.hp=player.maxHp;saveCity();c2show('МЕДПОМОЩЬ ОКАЗАНА','<p>Энергия полностью восстановлена.</p>')}
+  else c2show('МЕДБЛОК','<p>'+(player.hp>=player.maxHp?'Энергия уже на максимуме.':'Для лечения нужно 30 кредитов.')+'</p>');
+ }else if(id==='police'){
+  c2show('ДЕЖУРНАЯ ЧАСТЬ','<p>Полиция сообщает: на южной окраине замечен неизвестный передатчик. Его сигнал совпадает с перехватом AZNEX.</p><p>Данные добавлены в журнал главы 02.</p>');
+  if(!aznexLabUnlocked){aznexLabUnlocked=true;saveCity();beep(740,.15)}
+ }else if(id==='parking'){
+  const reward=aznexLabDone?15:5;city2.credits+=reward;saveCity();c2show('СЛУЖЕБНЫЙ ТЕРМИНАЛ','<p>Найдено '+reward+' кредитов в забытом служебном ящике.</p>');
+ }else if(id==='lab'){
+  if(!aznexLabDone){aznexLabDone=true;aznexLabUnlocked=true;city2.credits+=120;gainXP(80);saveCity();showStory('ГЛАВА 02 · СЕКРЕТНАЯ ЛАБОРАТОРИЯ','В архиве найдено подтверждение: отключение сети было испытанием неизвестной системы управления. На экране появляется новая координата за пределами центрального района.');}
+  else c2show('АРХИВ ЛАБОРАТОРИИ','<p>Данные главы 02 сохранены. Получено 120 кредитов ранее.</p>');
+ }
+}
+function aznex5Exit(){aznexCityRoom=null;aznex5roombar.style.display='none';started=true;paused=false;hqInside=false;player.vx=0;player.vy=0}
+function aznex5DrawRoom(){
+ ctx.setTransform(1,0,0,1,0,0);ctx.fillStyle='#07111a';ctx.fillRect(0,0,W,H);
+ const sx=W/900,sy=H/620;ctx.save();ctx.scale(sx,sy);
+ const palettes={store:['#273b3b','#304a47'],hospital:['#293d4a','#385765'],police:['#29384c','#3a4f66'],parking:['#252c35','#353e49'],lab:['#241f3c','#382c54']};
+ const p=palettes[aznexCityRoom]||palettes.store;
+ const bg=ctx.createLinearGradient(0,0,900,620);bg.addColorStop(0,p[0]);bg.addColorStop(1,p[1]);ctx.fillStyle=bg;ctx.fillRect(0,0,900,620);
+ ctx.fillStyle='#111b25';ctx.fillRect(22,22,856,576);ctx.strokeStyle='#77939b';ctx.lineWidth=5;ctx.strokeRect(22,22,856,576);
+ for(let y=45;y<590;y+=48)for(let x=45;x<860;x+=55){ctx.strokeStyle='#ffffff12';ctx.lineWidth=1;ctx.strokeRect(x,y,52,45)}
+ for(let x=100;x<820;x+=240){ctx.fillStyle='#d8e6e6';ctx.globalAlpha=.65;ctx.fillRect(x,35,90,5);ctx.globalAlpha=1;ctx.fillStyle='#f5d58b';ctx.globalAlpha=.13;ctx.fillRect(x-10,40,110,120);ctx.globalAlpha=1}
+ ctx.fillStyle='#101c28';ctx.fillRect(170,80,560,150);ctx.strokeStyle='#7dd7d2';ctx.lineWidth=3;ctx.strokeRect(170,80,560,150);
+ ctx.fillStyle='#a9ece4';ctx.font='bold 21px Arial';ctx.textAlign='center';ctx.fillText(aznexRoomNames[aznexCityRoom],450,118);
+ const details={
+ store:['КАССА · ТЕРМИНАЛ','СТЕЛЛАЖИ · ПРОДУКТЫ','ХОЛОДИЛЬНИКИ'],
+ hospital:['РЕГИСТРАТУРА','МЕДИЦИНСКИЙ МОНИТОР','ПАЛАТА · МЕДБЛОК'],
+ police:['ДЕЖУРНЫЙ ПОСТ','РАДИОСВЯЗЬ','АРХИВ ДЕЛ'],
+ parking:['P2 · ПОДЗЕМНЫЙ УРОВЕНЬ','СЛУЖЕБНЫЕ МАШИНЫ','ЗАРЯДНАЯ СТАНЦИЯ'],
+ lab:['AZNEX BLACK FILE','ЗАШИФРОВАННЫЙ АРХИВ','ПРОЕКТ: NIGHT SIGNAL']
+ }[aznexCityRoom]||[];
+ ctx.font='bold 13px Arial';details.forEach((v,i)=>{const x=100+i*245;ctx.fillStyle='#14232d';ctx.fillRect(x,285,190,130);ctx.strokeStyle='#9bd8d0';ctx.strokeRect(x,285,190,130);ctx.fillStyle='#c9dce0';ctx.fillText(v,x+95,435);ctx.fillStyle=i%2?'#4e8c91':'#6d8290';ctx.fillRect(x+20,310,150,90);ctx.fillStyle='#d8b777';ctx.fillRect(x+45,325,100,4)});
+ ctx.fillStyle='#101c28';ctx.fillRect(340,500,220,50);ctx.fillStyle='#d8e6e6';ctx.font='12px Arial';ctx.fillText('ВЫХОД · ГОРОД ДУШАНБЕ',450,531);
+ const px=450+aznexRoomX,py=490+aznexRoomY-175;ctx.fillStyle='#0008';ctx.beginPath();ctx.ellipse(px,py+10,15,7,0,0,Math.PI*2);ctx.fill();ctx.fillStyle=aznexSuitColor;ctx.beginPath();ctx.roundRect(px-9,py-12,18,25,5);ctx.fill();ctx.fillStyle='#d2b895';ctx.beginPath();ctx.arc(px,py-17,7,0,Math.PI*2);ctx.fill();
+ ctx.textAlign='left';ctx.restore();
+}
+const aznexPrevUpdate5=update;
+update=function(){
+ if(!aznexCityRoom){
+  aznexPrevUpdate5();
+  if(started&&!paused&&!done&&!hqInside){
+   aznexCityPeopleTick++;
+   if(aznexCityPeopleTick%3===0)city2.npcs.forEach(n=>{n.y+=n.dir*.48;if(n.y<100)n.y=2500;if(n.y>2520)n.y=110});
+  }
+  return;
+ }
+ if(!started||paused)return;
+ frame++;aznexRoomTick++;
+ let dx=(keys.d||keys.ArrowRight?1:0)-(keys.a||keys.ArrowLeft?1:0),dy=(keys.s||keys.ArrowDown?1:0)-(keys.w||keys.ArrowUp?1:0);
+ if(joy){dx=joy.dx;dy=joy.dy}
+ const len=Math.hypot(dx,dy)||1;if(dx||dy){dx/=len;dy/=len}
+ aznexRoomX=Math.max(-320,Math.min(320,aznexRoomX+dx*3.1));aznexRoomY=Math.max(0,Math.min(210,aznexRoomY+dy*3.1));
+ if((keys.e||keys.Enter)||fireHeld){keys.e=false;keys.Enter=false;fireHeld=false;aznex5RoomAction()}
+};
+const aznexPrevDraw5=draw;
+draw=function(){
+ if(aznexCityRoom){aznex5DrawRoom();return}
+ aznexPrevDraw5();
+ if(!hqInside){
+  const cx=Math.max(0,Math.min(world.w-W/scale,player.x-W/scale/2)),cy=Math.max(0,Math.min(world.h-H/scale,player.y-H/scale/2));
+  ctx.save();ctx.setTransform(scale,0,0,scale,-cx*scale,-cy*scale);
+  city2.npcs.forEach((n,i)=>{ctx.save();ctx.translate(n.x,n.y);ctx.fillStyle='#0008';ctx.beginPath();ctx.ellipse(0,7,6,3,0,0,Math.PI*2);ctx.fill();ctx.fillStyle=['#c6a77c','#7f9d9e','#8b8fb0','#b18a78'][i%4];ctx.beginPath();ctx.roundRect(-3,-8,6,12,2);ctx.fill();ctx.fillStyle='#d3b69b';ctx.beginPath();ctx.arc(0,-11,3,0,Math.PI*2);ctx.fill();ctx.restore()});
+  ctx.restore();
+ }
+};
+const aznexOldBag=document.getElementById('c2bag').onclick;
+document.getElementById('c2bag').onclick=()=>{aznexOldBag();};
 
 })();;;
 </script></body></html>
