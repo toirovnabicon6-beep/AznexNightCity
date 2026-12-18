@@ -758,5 +758,53 @@ draw=function(){
  if(started&&!done&&aznex6Collected.length<3){aznex6hint.textContent='ГЛАВА 02 · АРХИВ '+aznex6Collected.length+'/3';aznex6hint.style.display='block'}else if(aznex6Collected.length===3){aznex6hint.style.display='block'}
 };
 
+
+/* AZNEX NIGHT CITY 7.0 — CITY CARE & MISSION JOURNAL */
+const aznex7Style=document.createElement('style');
+aznex7Style.textContent='#aznex7open{position:fixed;z-index:10;right:14px;top:208px;padding:9px 12px;background:#17352bed;border:1px solid #7bd8a7;border-radius:9px;color:#effff4;font-size:10px;letter-spacing:1px}#aznex7panel{position:fixed;z-index:45;left:50%;top:50%;transform:translate(-50%,-50%);width:min(420px,92vw);max-height:82vh;overflow:auto;padding:17px;background:#0b1b25f5;border:1px solid #78d8a3;border-radius:14px;color:#f0fff6;display:none;font:12px Arial;box-shadow:0 18px 65px #000c}#aznex7panel h2{color:#9cebb9;margin:0 0 10px}#aznex7panel p{line-height:1.5;color:#c1d4ca}#aznex7panel button,#aznex7action{padding:10px 13px;border:1px solid #6bc995;border-radius:8px;background:#174b38;color:white;font-weight:bold}#aznex7action{position:fixed;z-index:25;left:50%;bottom:112px;transform:translateX(-50%);display:none;min-width:145px}@media(max-width:700px){#aznex7open{right:8px;top:228px;padding:6px 8px;font-size:8px}#aznex7action{bottom:100px}}';
+document.head.appendChild(aznex7Style);
+const aznex7open=document.createElement('button');aznex7open.id='aznex7open';aznex7open.textContent='ДНЕВНИК 7.0';document.body.appendChild(aznex7open);
+const aznex7panel=document.createElement('div');aznex7panel.id='aznex7panel';document.body.appendChild(aznex7panel);
+const aznex7action=document.createElement('button');aznex7action.id='aznex7action';aznex7action.textContent='ПОМОЧЬ ЖИТЕЛЮ';document.body.appendChild(aznex7action);
+let aznex7Data=(()=>{try{return JSON.parse(localStorage.getItem('aznexNightCity7')||'{}')}catch(e){return {}}})();
+let aznex7Rescued=Array.isArray(aznex7Data.rescued)?aznex7Data.rescued:[];
+const aznex7Civilians=[{x:755,y:600,name:'Житель возле проспекта Рудаки'},{x:1040,y:1080,name:'Работник центрального квартала'},{x:755,y:1900,name:'Житель южного сектора'}];
+let aznex7Nearby=-1;
+function aznex7Save(){try{localStorage.setItem('aznexNightCity7',JSON.stringify({rescued:aznex7Rescued}))}catch(e){}}
+function aznex7Journal(){
+ const done=aznex7Rescued.length;
+ aznex7panel.style.display='block';
+ aznex7panel.innerHTML='<h2>AZNEX NIGHT CITY · 7.0</h2><p><b>ЖУРНАЛ ОПЕРАТИВНИКА</b></p><p>ГЛАВНАЯ МИССИЯ<br>Ретрансляторы: '+found+'/3<br>Архивные фрагменты: '+aznex6Collected.length+'/3</p><p><b>ГОРОДСКАЯ ПОМОЩЬ: '+done+'/3</b><br>'+aznex7Civilians.map((v,i)=>(aznex7Rescued.includes(i)?'✓ ':'○ ')+v.name).join('<br>')+'</p><p>Помогай жителям в отмеченных точках. Подойди к человеку и нажми кнопку действия. За каждого спасённого начисляется 40 кредитов и 30 XP.</p><p>Уровень: '+city2.level+' · Кредиты: '+city2.credits+' · Опыт: '+city2.xp+'</p><button id="aznex7close">ЗАКРЫТЬ ЖУРНАЛ</button>';
+ document.getElementById('aznex7close').onclick=()=>aznex7panel.style.display='none';
+}
+aznex7open.onclick=aznex7Journal;
+function aznex7Help(){
+ const i=aznex7Nearby;if(i<0||aznex7Rescued.includes(i))return;
+ aznex7Rescued.push(i);aznex7Save();city2.credits+=40;gainXP(30);saveCity();beep(880,.12,'sine');
+ showStory('ПОМОЩЬ ЖИТЕЛЮ','Житель эвакуирован в безопасный район. Начислено 40 кредитов и 30 XP. Помощь оказана: '+aznex7Rescued.length+'/3.');
+ aznex7Nearby=-1;aznex7action.style.display='none';
+ if(aznex7Rescued.length===3)showStory('ГОРОДСКОЙ ГЕРОЙ','Все три обращения жителей выполнены. Спасибо за помощь городу Душанбе!');
+}
+aznex7action.onclick=aznex7Help;
+const aznex7PrevUpdate=update;
+update=function(){
+ aznex7PrevUpdate();
+ if(!started||done||paused||hqInside||aznexCityRoom){aznex7Nearby=-1;aznex7action.style.display='none';return}
+ aznex7Nearby=-1;let best=54;
+ aznex7Civilians.forEach((p,i)=>{if(aznex7Rescued.includes(i))return;const d=Math.hypot(player.x-p.x,player.y-p.y);if(d<best){best=d;aznex7Nearby=i}});
+ aznex7action.style.display=aznex7Nearby>=0?'block':'none';
+ if(keys.e&&aznex7Nearby>=0){keys.e=false;aznex7Help()}
+};
+const aznex7PrevDraw=draw;
+draw=function(){
+ aznex7PrevDraw();
+ if(hqInside||aznexCityRoom)return;
+ const camX=Math.max(0,Math.min(world.w-W/scale,player.x-W/scale/2));
+ const camY=Math.max(0,Math.min(world.h-H/scale,player.y-H/scale/2));
+ ctx.save();ctx.setTransform(scale,0,0,scale,-camX*scale,-camY*scale);
+ aznex7Civilians.forEach((p,i)=>{if(aznex7Rescued.includes(i))return;const pulse=1+Math.sin(frame*.08+i)*.15;ctx.save();ctx.shadowColor='#74edaa';ctx.shadowBlur=18;ctx.strokeStyle='#8cffb5';ctx.lineWidth=3;ctx.beginPath();ctx.arc(p.x,p.y,18*pulse,0,Math.PI*2);ctx.stroke();ctx.fillStyle='#d9ffe5';ctx.beginPath();ctx.arc(p.x,p.y,7,0,Math.PI*2);ctx.fill();ctx.fillStyle='#baffce';ctx.font='bold 10px Arial';ctx.textAlign='center';ctx.fillText('SOS',p.x,p.y-27);ctx.restore()});
+ ctx.restore();
+};
+
 })();;;
 </script></body></html>
