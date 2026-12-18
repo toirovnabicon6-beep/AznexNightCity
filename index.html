@@ -183,6 +183,7 @@ for(let i=0;i<16;i++){let x=80+(i*293)%1640,y=300+(i*347)%2200;g.fillStyle='#0b1
 // Roadside lamps
 for(let i=0;i<42;i++){let x=60+(i*193)%1680,y=100+(i*257)%2450;g.fillStyle='#f0c879';g.globalAlpha=.65;g.beginPath();g.arc(x,y,3,0,7);g.fill();g.globalAlpha=1;g.fillStyle='#899394';g.fillRect(x-1,y+2,2,12)}
 }
+var aznexSuitColor='#536e88';
 function person(x,y,a,color,enemy=false,walk=0,bodyAngle=a){
  if(!enemy)color=aznexSuitColor||color;
  ctx.save();ctx.translate(x,y);ctx.rotate(bodyAngle+Math.PI/2);
@@ -565,7 +566,7 @@ if(innerWidth<700)musicBtn.style.cssText+=';right:8px;bottom:142px;padding:6px 8
 
 
 /* AZNEX CITY REALISM 5.0 — LIVING CITY, FACILITIES & CHAPTER 02 */
-let aznexSuitColor=savedCity.suit||'#536e88';
+aznexSuitColor=savedCity.suit||'#536e88';
 let aznexParkingClaimed=!!savedCity.parkingClaimed;
 let aznexCityRoom=null;
 let aznexRoomX=0,aznexRoomY=0,aznexRoomTick=0;
