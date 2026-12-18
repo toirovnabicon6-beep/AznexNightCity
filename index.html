@@ -184,30 +184,57 @@ for(let i=0;i<16;i++){let x=80+(i*293)%1640,y=300+(i*347)%2200;g.fillStyle='#0b1
 for(let i=0;i<42;i++){let x=60+(i*193)%1680,y=100+(i*257)%2450;g.fillStyle='#f0c879';g.globalAlpha=.65;g.beginPath();g.arc(x,y,3,0,7);g.fill();g.globalAlpha=1;g.fillStyle='#899394';g.fillRect(x-1,y+2,2,12)}
 }
 function person(x,y,a,color,enemy=false){
-ctx.save();ctx.translate(x,y);ctx.rotate(a);
-// Ground shadow and selection ring
-ctx.fillStyle='#02050899';ctx.beginPath();ctx.ellipse(3,9,19,14,0,0,Math.PI*2);ctx.fill();
-if(!enemy){ctx.strokeStyle='#45e6c4';ctx.lineWidth=2;ctx.beginPath();ctx.ellipse(0,5,18,13,0,0,Math.PI*2);ctx.stroke()}
-// Boots and legs
-ctx.fillStyle='#080d13';ctx.fillRect(-11,7,8,17);ctx.fillRect(4,7,8,17);
-ctx.fillStyle=enemy?'#263e3c':'#27374b';ctx.fillRect(-10,8,7,13);ctx.fillRect(4,8,7,13);
-ctx.fillStyle='#101820';ctx.fillRect(-12,19,10,6);ctx.fillRect(3,19,11,6);
-// Body armor with layered panels
-ctx.fillStyle=enemy?'#183b39':'#26394f';ctx.beginPath();ctx.roundRect(-13,-12,26,25,6);ctx.fill();
-ctx.fillStyle=enemy?'#39786c':'#536e88';ctx.beginPath();ctx.roundRect(-10,-11,20,19,4);ctx.fill();
-ctx.fillStyle=enemy?'#15312e':'#182638';ctx.fillRect(-8,-7,16,9);
-ctx.fillStyle=enemy?'#78c8b4':'#d0b06f';ctx.fillRect(-5,-5,10,3);
-ctx.fillStyle=enemy?'#254a44':'#71869a';ctx.fillRect(-16,-9,5,14);ctx.fillRect(11,-9,5,14);
-ctx.fillStyle=enemy?'#6ab9a7':'#b8c5ce';ctx.fillRect(-17,-7,4,10);ctx.fillRect(13,-7,4,10);
-// Backpack
-ctx.fillStyle=enemy?'#102824':'#182536';ctx.beginPath();ctx.roundRect(-7,-15,14,9,3);ctx.fill();
-// Head, helmet and visor
-ctx.fillStyle=enemy?'#b5d5c9':'#d2b895';ctx.beginPath();ctx.arc(0,-17,8,0,Math.PI*2);ctx.fill();
-ctx.fillStyle=enemy?'#102b28':'#202b3b';ctx.beginPath();ctx.arc(0,-19,9,Math.PI,Math.PI*2);ctx.fill();ctx.fillRect(-8,-20,16,4);
-ctx.fillStyle=enemy?'#42e6ca':'#a8d7e8';ctx.fillRect(2,-19,5,3);
-// Weapon silhouette, muzzle glint
-ctx.fillStyle='#101820';ctx.fillRect(12,-6,15,5);ctx.fillRect(23,-7,5,7);ctx.fillStyle=enemy?'#4ee5c9':'#d9e3e8';ctx.fillRect(25,-5,5,2);
-ctx.restore()}
+ ctx.save();ctx.translate(x,y);
+ // Stable upright top-down standing pose: head above torso, legs and boots below.
+ // Aim direction is shown by the separate energy tool, never by rotating the whole body.
+ ctx.fillStyle='rgba(0,0,0,.48)';ctx.beginPath();ctx.ellipse(1,8,17,22,0,0,Math.PI*2);ctx.fill();
+ if(!enemy){ctx.strokeStyle='#45e6c4';ctx.lineWidth=1.8;ctx.beginPath();ctx.ellipse(0,5,17,21,0,0,Math.PI*2);ctx.stroke()}
+ // Legs with visible separation and knee pads
+ ctx.fillStyle=enemy?'#253b39':'#27384b';
+ ctx.beginPath();ctx.roundRect(-10,3,8,17,3);ctx.fill();
+ ctx.beginPath();ctx.roundRect(2,3,8,17,3);ctx.fill();
+ ctx.fillStyle=enemy?'#526c63':'#60758a';
+ ctx.fillRect(-9,10,6,4);ctx.fillRect(3,10,6,4);
+ // Boots clearly attached at the bottom of each leg
+ ctx.fillStyle='#111820';
+ ctx.beginPath();ctx.roundRect(-11,17,10,7,3);ctx.fill();
+ ctx.beginPath();ctx.roundRect(1,17,10,7,3);ctx.fill();
+ ctx.fillStyle='#87918d';ctx.fillRect(-9,21,6,1.5);ctx.fillRect(3,21,6,1.5);
+ // Arms, shoulders and gloves
+ ctx.fillStyle=enemy?'#244a43':'#40566d';
+ ctx.beginPath();ctx.roundRect(-16,-9,8,18,4);ctx.fill();
+ ctx.beginPath();ctx.roundRect(8,-9,8,18,4);ctx.fill();
+ ctx.fillStyle=enemy?'#72bba8':'#a9b8c2';
+ ctx.beginPath();ctx.arc(-12,9,4,0,Math.PI*2);ctx.fill();
+ ctx.beginPath();ctx.arc(12,9,4,0,Math.PI*2);ctx.fill();
+ // Torso armor and layered chest panel
+ ctx.fillStyle=enemy?'#183b39':'#26394f';
+ ctx.beginPath();ctx.roundRect(-11,-13,22,22,6);ctx.fill();
+ ctx.fillStyle=enemy?'#39786c':'#536e88';
+ ctx.beginPath();ctx.roundRect(-8,-11,16,16,4);ctx.fill();
+ ctx.fillStyle=enemy?'#15312e':'#182638';ctx.fillRect(-6,-7,12,8);
+ ctx.fillStyle=enemy?'#78c8b4':'#d0b06f';ctx.fillRect(-4,-5,8,2.5);
+ ctx.strokeStyle='rgba(220,230,225,.45)';ctx.lineWidth=1;ctx.strokeRect(-7,-10,14,14);
+ // Backpack silhouette visible behind the shoulders
+ ctx.fillStyle=enemy?'#102824':'#182536';
+ ctx.beginPath();ctx.roundRect(-7,-16,14,7,3);ctx.fill();
+ ctx.fillStyle=enemy?'#426b60':'#52677a';ctx.fillRect(-4,-15,8,2);
+ // Neck, head and helmet, all fully visible
+ ctx.fillStyle=enemy?'#b5d5c9':'#d2b895';
+ ctx.beginPath();ctx.arc(0,-19,6.5,0,Math.PI*2);ctx.fill();
+ ctx.fillStyle=enemy?'#102b28':'#202b3b';
+ ctx.beginPath();ctx.arc(0,-21,7.5,Math.PI,Math.PI*2);ctx.fill();
+ ctx.fillRect(-7,-22,14,3);
+ ctx.fillStyle=enemy?'#42e6ca':'#a8d7e8';ctx.fillRect(1,-21,4,2);
+ // Directional energy tool: only this small prop turns toward the target
+ ctx.save();ctx.translate(10,-3);ctx.rotate(a);
+ ctx.fillStyle='#101820';ctx.beginPath();ctx.roundRect(-1,-2,17,5,2);ctx.fill();
+ ctx.fillStyle=enemy?'#4ee5c9':'#d9e3e8';ctx.fillRect(13,-1,5,2);
+ ctx.fillStyle=enemy?'#1d746b':'#526c86';ctx.fillRect(3,2,5,4);
+ ctx.restore();
+ ctx.restore();
+}
+
 function drawRain(){
  const left=Math.max(0,player.x-600),top=Math.max(0,player.y-850);
  ctx.save();ctx.lineWidth=1;
