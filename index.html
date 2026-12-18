@@ -126,6 +126,47 @@ for(let bi=0;bi<solids.length;bi++){
  if(bi%2===0)for(let q=0;q<5;q++){g.fillStyle='#4b644b';g.fillRect(x+19+q*29,y+19,20,9);g.fillStyle='#78936a';g.beginPath();g.arc(x+29+q*29,y+22,4,0,Math.PI*2);g.fill()}
  g.fillStyle='#f4d18a';g.globalAlpha=.75;g.fillRect(x+w*.44,y+h-20,w*.12,4);g.globalAlpha=1;
 }
+// Photorealism pass: facade materials, balconies, windows, rooftop machinery and contact shadows
+for(let bi=0;bi<solids.length;bi++){
+ const b=solids[bi],x=b.x,y=b.y,w=b.w,h=b.h,v=bi%6;
+ const cols=Math.max(2,Math.floor((w-34)/30)),rows=Math.max(2,Math.floor((h-48)/34));
+ g.save();g.beginPath();g.rect(x+5,y+5,w-24,h-24);g.clip();
+ g.strokeStyle='rgba(35,42,43,.24)';g.lineWidth=1;
+ for(let yy=y+12;yy<y+h-28;yy+=27){g.beginPath();g.moveTo(x+8,yy);g.lineTo(x+w-22,yy);g.stroke()}
+ for(let xx=x+14;xx<x+w-28;xx+=48){g.beginPath();g.moveTo(xx,y+9);g.lineTo(xx,y+h-25);g.stroke()}
+ for(let q=0;q<Math.floor(w*h/2100);q++){const tx=x+10+(q*37)%(Math.max(1,w-34)),ty=y+12+(q*61)%(Math.max(1,h-42));g.fillStyle=q%3===0?'rgba(18,29,32,.13)':'rgba(235,220,190,.08)';g.fillRect(tx,ty,2+(q%4),5+(q%9))}
+ g.restore();
+ for(let r=0;r<rows;r++)for(let c=0;c<cols;c++){
+  const wx=x+15+c*30,wy=y+22+r*34;if(wx+17>x+w-22||wy+22>y+h-25)continue;
+  const lit=(bi*11+r*7+c*3)%9<3;
+  g.fillStyle='rgba(8,16,22,.65)';g.fillRect(wx-2,wy-2,21,26);
+  g.fillStyle=lit?'#d9b77a':'#233b49';g.fillRect(wx,wy,17,21);
+  if(lit){g.fillStyle='rgba(255,209,127,.24)';g.fillRect(wx+2,wy+2,13,17);g.fillStyle='#f2d49a';g.fillRect(wx+3,wy+3,4,6)}
+  else{g.fillStyle='rgba(145,183,195,.25)';g.fillRect(wx+2,wy+2,12,2)}
+  g.strokeStyle='#a8aaa0';g.lineWidth=1;g.strokeRect(wx-.5,wy-.5,18,22);
+  g.fillStyle='#c0b7a2';g.fillRect(wx-3,wy+21,23,3);
+ }
+ if(bi%3!==1)for(let r=0;r<Math.min(3,rows);r++){
+  const by=y+47+r*45;g.fillStyle='rgba(29,39,42,.75)';g.fillRect(x+10,by+19,w-38,3);
+  g.strokeStyle='rgba(192,194,181,.8)';g.lineWidth=1;
+  for(let xx=x+13;xx<x+w-31;xx+=9){g.beginPath();g.moveTo(xx,by+7);g.lineTo(xx,by+21);g.stroke()}
+  g.beginPath();g.moveTo(x+10,by+7);g.lineTo(x+w-28,by+7);g.stroke();
+ }
+ const rx=x+18,ry=y+18;
+ for(let q=0;q<3;q++){
+  const ux=rx+((q*47+bi*13)%(Math.max(1,w-70))),uy=ry+((q*29+bi*17)%(Math.max(1,h-85)));
+  g.fillStyle='#465358';g.fillRect(ux,uy,25,17);g.fillStyle='#89918b';g.fillRect(ux+3,uy+3,19,3);
+  g.fillStyle='#202b30';g.fillRect(ux+5,uy+8,15,6);g.strokeStyle='#a6aaa0';g.strokeRect(ux,uy,25,17);
+ }
+ g.fillStyle='#59676a';g.fillRect(x+w-55,y+13,25,20);g.fillStyle='#a4aaa1';g.fillRect(x+w-52,y+16,19,3);
+ g.fillStyle='#303c40';g.fillRect(x+w-50,y+21,15,9);
+ const lx=x+w*.5,ly=y+h-18,grad=g.createRadialGradient(lx,ly,2,lx,ly,38);
+ grad.addColorStop(0,'rgba(255,198,112,.20)');grad.addColorStop(1,'rgba(255,198,112,0)');
+ g.fillStyle=grad;g.fillRect(lx-38,ly-38,76,76);
+}
+for(let i=0;i<260;i++){const px=(i*137+31)%world.w,py=(i*211+73)%world.h;g.fillStyle=i%2?'rgba(210,220,220,.035)':'rgba(0,0,0,.09)';g.fillRect(px,py,3+(i%5),1+(i%2))}
+for(let i=0;i<18;i++){const px=70+(i*193)%1640,py=130+(i*317)%2300;g.fillStyle='rgba(10,17,22,.22)';g.fillRect(px,py,26,8);g.strokeStyle='rgba(154,164,162,.18)';g.lineWidth=1;for(let k=0;k<5;k++){g.beginPath();g.moveTo(px+3+k*5,py+1);g.lineTo(px+3+k*5,py+7);g.stroke()}}
+
 // Rudaki Park: lawns, paths, fountains, flower beds
 g.fillStyle='#b4aa91';g.fillRect(1050,420,650,610);g.fillStyle='#31563d';g.fillRect(1062,432,626,586);
 g.strokeStyle='#cbbd9c';g.lineWidth=22;g.beginPath();g.moveTo(1080,720);g.lineTo(1668,720);g.moveTo(1375,445);g.lineTo(1375,1005);g.moveTo(1085,480);g.lineTo(1660,980);g.moveTo(1660,480);g.lineTo(1085,980);g.stroke();
