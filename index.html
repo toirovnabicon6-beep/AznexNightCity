@@ -10,11 +10,37 @@
 #compass{position:fixed;top:80px;left:14px;padding:7px 10px;border:1px solid #91a9bd55;border-radius:8px;background:#081522c9;color:#e9d5a6;font-size:11px;font-weight:bold;pointer-events:none}
 #pause{position:fixed;left:14px;top:226px;padding:8px 11px;font-size:10px;letter-spacing:1px;background:#102235dd;border-color:#9bb7ce88}#sound{position:fixed;right:14px;top:226px;padding:8px 11px;font-size:10px;letter-spacing:1px;background:#102235dd;border-color:#9bb7ce88}
 @media(max-width:600px){#minimap{width:108px;height:82px;top:112px}#sound{top:204px}#compass{top:80px;font-size:10px}}
+
+/* AZNEX NIGHT CITY — neon tactical HUD refresh */
+body{background:#050811;color:#f5f7fb;font-family:Arial,Helvetica,sans-serif}
+#hud{inset:14px auto auto 14px;right:auto;display:block;width:310px;font-size:13px;z-index:5}
+#hud .hudbox{background:linear-gradient(135deg,#101a2beF,#080d18eF);border:1px solid #8b6cff88;border-radius:12px;padding:12px 14px;min-width:0;box-shadow:0 8px 28px #0009, inset 0 0 18px #6337a51c;backdrop-filter:blur(10px)}
+#hud .hudbox+ .hudbox{margin-top:9px;text-align:left!important}
+#hp{font-size:15px;letter-spacing:1px;color:#fff}
+.bar{height:8px;background:#1b2635;border:1px solid #43516a66;border-radius:20px;margin-top:7px}
+#hpbar{background:linear-gradient(90deg,#ff3d59,#ff8a61);box-shadow:0 0 12px #ff3d5988}
+#stambar{background:linear-gradient(90deg,#00c9ee,#6a8cff);box-shadow:0 0 12px #00c9ee77}
+#brand{position:fixed;z-index:6;top:14px;left:340px;padding:10px 18px;border:1px solid #9868ff99;border-radius:10px;background:linear-gradient(110deg,#10172beF,#080d18eF);color:#fff;font-weight:900;font-size:22px;letter-spacing:3px;box-shadow:0 0 25px #713bdb44;pointer-events:none}
+#brand span{display:block;color:#b48aff;font-size:10px;letter-spacing:5px;text-align:center;margin-top:2px}
+#mission{top:auto;bottom:18px;left:50%;transform:translateX(-50%);font-size:13px;letter-spacing:1px;color:#ffd36e;background:linear-gradient(110deg,#10182beF,#080d18f2);border:1px solid #b58a48aa;border-radius:12px;padding:12px 20px;box-shadow:0 5px 22px #0009;z-index:5}
+#compass{top:16px;left:50%;transform:translateX(-50%);background:#0a1220eF;border:1px solid #8d77c988;border-radius:20px;padding:9px 18px;color:#e8d9ff;letter-spacing:2px;z-index:5}
+#minimap{top:14px;right:14px;width:190px;height:142px;border:2px solid #9366f4;border-radius:13px;background:#080d18;box-shadow:0 0 24px #7043cc55;z-index:5}
+#pause{left:14px;top:auto;bottom:18px;z-index:7;border:1px solid #9a83d7;background:#10182beF;border-radius:10px;padding:11px 15px}
+#sound{right:auto;left:104px;top:auto;bottom:18px;z-index:7;border:1px solid #9a83d7;background:#10182beF;border-radius:10px;padding:11px 15px}
+#mobile{inset:auto 22px 24px;z-index:6}
+#pad{grid-template-columns:48px 48px 48px;grid-template-rows:48px 48px 48px;gap:5px}
+#pad button{background:#111d30d9;border:1px solid #9c82e8aa;border-radius:50%;box-shadow:0 4px 16px #0008;font-size:20px}
+#fire{width:82px;height:82px;border:2px solid #b78cff;background:linear-gradient(145deg,#8c3d69ed,#462b76ed);box-shadow:0 0 22px #9b4bff66;font-size:14px}
+#hint{display:none}
+#panel{padding:28px;border:1px solid #9870e8;border-radius:18px;background:linear-gradient(145deg,#10182beF,#070b14f5);box-shadow:0 0 60px #6f42c955}
+h1{color:#c6a1ff;text-shadow:0 0 25px #824aff;letter-spacing:6px}
+#overlay{z-index:20;background:radial-gradient(ellipse at center,#1c2140dd,#03060df5)}
+@media(max-width:700px){#hud{left:9px;top:9px;width:190px;font-size:10px}#hud .hudbox{padding:8px 9px}#brand{left:9px;top:115px;font-size:15px;padding:7px 10px}#brand span{font-size:8px}#minimap{right:9px;top:9px;width:126px;height:96px}#compass{top:112px;left:auto;right:9px;transform:none;font-size:9px;padding:6px 9px}#mission{bottom:116px;max-width:calc(100vw - 18px);white-space:normal;text-align:center;font-size:10px;padding:8px 10px}#mobile{inset:auto 10px 10px}#pad{grid-template-columns:40px 40px 40px;grid-template-rows:40px 40px 40px}#pad button{font-size:16px}#fire{width:68px;height:68px}#pause{bottom:10px;left:10px;padding:8px 10px}#sound{bottom:10px;left:86px;padding:8px 10px}}
 </style>
 </head>
 <body>
-<canvas id="game"></canvas>
-<div id="hud"><div class="hudbox"><span id="hp">ЭНЕРГИЯ: 100</span><div class="bar"><div class="fill" id="hpbar"></div></div><div style="font-size:10px;margin-top:5px;color:#9cb3c5">ВЫНОСЛИВОСТЬ</div><div class="bar"><div class="fill" id="stambar"></div></div></div><div class="hudbox" style="text-align:right"><span id="score">ОЧКИ: 0</span><div style="font-size:10px;margin-top:7px;color:#9cb3c5" id="status">РАДИОСЕТЬ: OFFLINE</div></div></div>
+<canvas id="game"></canvas><div id="brand">AZNEX<span>NIGHT CITY</span></div>
+<div id="hud"><div class="hudbox"><span id="hp">ЭНЕРГИЯ: 100</span><div class="bar"><div class="fill" id="hpbar"></div></div><div style="font-size:10px;margin-top:5px;color:#9cb3c5">ВЫНОСЛИВОСТЬ</div><div class="bar"><div class="fill" id="stambar"></div></div></div><div class="hudbox"><span id="score">ОЧКИ: 0</span><div style="font-size:10px;margin-top:7px;color:#c4b5fd" id="status">РАДИОСЕТЬ: OFFLINE</div></div></div>
 <div id="mission">МИССИЯ: НАЙДИ РЕТРАНСЛЯТОР — 0/3</div><div id="compass">▲ СЕВЕР · 000°</div><canvas id="minimap" width="284" height="212"></canvas><button id="pause">ПАУЗА</button><button id="sound">ЗВУК: ВКЛ</button>
 <div id="mobile"><div id="pad"><span></span><button data-key="w">▲</button><span></span><button data-key="a">◀</button><button data-key="s">▼</button><button data-key="d">▶</button></div><button id="fire">FIRE</button></div>
 <div id="hint">WASD / стрелки — движение · мышь — направление импульса · пробел — импульс · телефон: левый край — движение, правый — импульс</div>
@@ -48,7 +74,7 @@ ctx.fillStyle=((i+wx*2+wy)%4===0)?'#d6ad67':'#607d8b';
 ctx.globalAlpha=.35+((i+wx+wy)%3)*.16;ctx.fillRect(wxp,wyp,18,14);ctx.globalAlpha=1;
 ctx.fillStyle='#89969d';ctx.fillRect(wxp+8,wyp,2,14);
 }
-ctx.fillStyle='#111a22';ctx.fillRect(x+73,y+92,44,54);
+if(i===10){ctx.fillStyle='#160e2c';ctx.fillRect(x+34,y+42,122,32);ctx.strokeStyle='#a77cff';ctx.lineWidth=2;ctx.strokeRect(x+34,y+42,122,32);ctx.fillStyle='#d7c0ff';ctx.font='bold 18px Arial';ctx.fillText('AZNEX',x+55,y+64);ctx.fillStyle='#8d56ff';ctx.globalAlpha=.28;ctx.fillRect(x+28,y+37,134,42);ctx.globalAlpha=1;}ctx.fillStyle='#111a22';ctx.fillRect(x+73,y+92,44,54);
 ctx.fillStyle='#687780';ctx.fillRect(x+77,y+96,36,50);
 ctx.fillStyle='#25333d';ctx.fillRect(x+82,y+101,26,45);
 ctx.fillStyle='#b78a50';ctx.fillRect(x+92,y+119,3,3);
