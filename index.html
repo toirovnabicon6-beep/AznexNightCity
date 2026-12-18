@@ -11,6 +11,14 @@
 #pause{position:fixed;left:14px;top:226px;padding:8px 11px;font-size:10px;letter-spacing:1px;background:#102235dd;border-color:#9bb7ce88}#sound{position:fixed;right:14px;top:226px;padding:8px 11px;font-size:10px;letter-spacing:1px;background:#102235dd;border-color:#9bb7ce88}
 @media(max-width:600px){#minimap{width:108px;height:82px;top:112px}#sound{top:204px}#compass{top:80px;font-size:10px}}
 
+/* Analog movement joystick */
+#pad{display:block!important;width:142px;height:142px;position:relative;touch-action:none;pointer-events:auto}
+#joybase{position:absolute;inset:0;border:2px solid #a98affaa;border-radius:50%;background:radial-gradient(circle,#25334bdc,#0a1220e8);box-shadow:0 0 24px #8755ed55,inset 0 0 18px #000b;touch-action:none}
+#joystick{position:absolute;left:50%;top:50%;width:58px;height:58px;margin:-29px 0 0 -29px;border:2px solid #e0d0ff;border-radius:50%;background:linear-gradient(145deg,#b78cff,#6542b4);box-shadow:0 4px 16px #000a,0 0 18px #a77aff99;display:grid;place-items:center;pointer-events:none}
+#joystick span{width:13px;height:13px;border-radius:50%;background:#f7efff;box-shadow:0 0 9px #fff}
+#fire{touch-action:none}
+@media(max-width:700px){#pad{width:124px;height:124px}#joystick{width:52px;height:52px;margin:-26px 0 0 -26px}}
+
 /* AZNEX NIGHT CITY — neon tactical HUD refresh */
 body{background:#050811;color:#f5f7fb;font-family:Arial,Helvetica,sans-serif}
 #hud{inset:14px auto auto 14px;right:auto;display:block;width:310px;font-size:13px;z-index:5}
@@ -42,7 +50,7 @@ h1{color:#c6a1ff;text-shadow:0 0 25px #824aff;letter-spacing:6px}
 <canvas id="game"></canvas><div id="brand">AZNEX<span>NIGHT CITY</span></div>
 <div id="hud"><div class="hudbox"><span id="hp">ЭНЕРГИЯ: 100</span><div class="bar"><div class="fill" id="hpbar"></div></div><div style="font-size:10px;margin-top:5px;color:#9cb3c5">ВЫНОСЛИВОСТЬ</div><div class="bar"><div class="fill" id="stambar"></div></div></div><div class="hudbox"><span id="score">ОЧКИ: 0</span><div style="font-size:10px;margin-top:7px;color:#c4b5fd" id="status">РАДИОСЕТЬ: OFFLINE</div></div></div>
 <div id="mission">МИССИЯ: НАЙДИ РЕТРАНСЛЯТОР — 0/3</div><div id="compass">▲ СЕВЕР · 000°</div><canvas id="minimap" width="284" height="212"></canvas><button id="pause">ПАУЗА</button><button id="sound">ЗВУК: ВКЛ</button>
-<div id="mobile"><div id="pad"><span></span><button data-key="w">▲</button><span></span><button data-key="a">◀</button><button data-key="s">▼</button><button data-key="d">▶</button></div><button id="fire">FIRE</button></div>
+<div id="mobile"><div id="pad" aria-label="Джойстик движения"><div id="joybase"><div id="joystick"><span></span></div></div></div><button id="fire">FIRE</button></div>
 <div id="hint">WASD / стрелки — движение · мышь — направление импульса · пробел — импульс · телефон: левый край — движение, правый — импульс</div>
 <div id="overlay"><div id="panel"><h1>AZNEX<br>NIGHT CITY</h1><p>Душанбе, 2049 год. Город погрузился во тьму после сбоя энергосети. Найди три узла связи, активируй ретранслятор и доберись до точки эвакуации. Избегай теневых дронов.</p><p>Исследуй кварталы, собирай припасы, выполни сигнал SOS и покупай улучшения экипировки.</p><button id="start">НАЧАТЬ МИССИЮ</button></div></div>
 <script>
@@ -197,7 +205,7 @@ let px=(player.x-camX)*scale,py=(player.y-camY)*scale;
 let halo=ctx.createRadialGradient(px,py,4,px,py,Math.min(W,H)*.32);halo.addColorStop(0,'#69a9d52a');halo.addColorStop(.45,'#4c72a010');halo.addColorStop(1,'#00000000');ctx.fillStyle=halo;ctx.fillRect(0,0,W,H);
 ctx.restore();
 let grad=ctx.createRadialGradient(W/2,H/2,Math.min(W,H)*.2,W/2,H/2,Math.max(W,H)*.7);grad.addColorStop(0,'transparent');grad.addColorStop(1,'#02060bc9');ctx.setTransform(1,0,0,1,0,0);ctx.fillStyle=grad;ctx.fillRect(0,0,W,H)}
-function update(){if(!started||done||paused)return;frame++;let dx=(keys.d||keys.ArrowRight?1:0)-(keys.a||keys.ArrowLeft?1:0),dy=(keys.s||keys.ArrowDown?1:0)-(keys.w||keys.ArrowUp?1:0);if(joy){dx=joy.dx;dy=joy.dy}let l=Math.hypot(dx,dy)||1;if(dx||dy){dx/=l;dy/=l}let sprint=(keys.Shift||keys.shift)&&player.stamina>1&&!!(dx||dy);let target=player.speed*(sprint?1.55:1);if(sprint)player.stamina=Math.max(0,player.stamina-.55);else player.stamina=Math.min(100,player.stamina+.22);player.vx+=(dx*target-player.vx)*.22;player.vy+=(dy*target-player.vy)*.22;if(!dx&&!dy){player.vx*=.78;player.vy*=.78}movePlayer(player.vx,player.vy);
+function update(){if(!started||done||paused)return;frame++;let dx=(keys.d||keys.ArrowRight?1:0)-(keys.a||keys.ArrowLeft?1:0),dy=(keys.s||keys.ArrowDown?1:0)-(keys.w||keys.ArrowUp?1:0);if(joy){dx=joy.dx;dy=joy.dy;if(Math.hypot(dx,dy)>.16)player.a=Math.atan2(dy,dx)}let l=Math.hypot(dx,dy)||1;if(dx||dy){dx/=l;dy/=l}let sprint=(keys.Shift||keys.shift)&&player.stamina>1&&!!(dx||dy);let target=player.speed*(sprint?1.55:1);if(sprint)player.stamina=Math.max(0,player.stamina-.55);else player.stamina=Math.min(100,player.stamina+.22);player.vx+=(dx*target-player.vx)*.22;player.vy+=(dy*target-player.vy)*.22;if(!dx&&!dy){player.vx*=.78;player.vy*=.78}movePlayer(player.vx,player.vy);
 let wx=player.x,wy=player.y; if(mouse.active){let rect=c.getBoundingClientRect();let camX=Math.max(0,Math.min(world.w-W/scale,player.x-W/scale/2)),camY=Math.max(0,Math.min(world.h-H/scale,player.y-H/scale/2));player.a=Math.atan2(mouse.y*devicePixelRatio/scale+camY-player.y,mouse.x*devicePixelRatio/scale+camX-player.x)}
 if((keys[' ']||mouse.down||fireHeld)&&frame%11===0){shots.push({x:player.x+Math.cos(player.a)*20,y:player.y+Math.sin(player.a)*20,vx:Math.cos(player.a)*10,vy:Math.sin(player.a)*10,t:55});beep(260,.045,'square')}
 shots.forEach(s=>{s.x+=s.vx;s.y+=s.vy;s.t--;if(blocked(s.x,s.y,3))s.t=0;enemies.forEach(e=>{if(e.hp>0&&Math.hypot(e.x-s.x,e.y-s.y)<22){e.hp--;s.t=0;if(e.hp<=0)score+=25}})});shots=shots.filter(s=>s.t>0);
@@ -212,7 +220,14 @@ addEventListener('keydown',e=>{keys[e.key]=true;if(e.key===' ')e.preventDefault(
 c.addEventListener('pointerdown',e=>{let r=c.getBoundingClientRect();mouse.x=e.clientX-r.left;mouse.y=e.clientY-r.top;mouse.active=true;if(e.pointerType!=='touch')mouse.down=true});
 c.addEventListener('pointermove',e=>{let r=c.getBoundingClientRect();mouse.x=e.clientX-r.left;mouse.y=e.clientY-r.top});
 function release(){mouse.down=false;fireHeld=false}c.addEventListener('pointerup',release);c.addEventListener('pointercancel',release);
-document.querySelectorAll('#pad button').forEach(b=>{let k=b.dataset.key;b.addEventListener('pointerdown',e=>{e.preventDefault();keys[k]=true});['pointerup','pointercancel','pointerleave'].forEach(ev=>b.addEventListener(ev,()=>keys[k]=false))});const fire=document.getElementById('fire');fire.addEventListener('pointerdown',e=>{e.preventDefault();fireHeld=true});['pointerup','pointercancel','pointerleave'].forEach(ev=>fire.addEventListener(ev,()=>fireHeld=false));
+const joyBase=document.getElementById('joybase'),joyKnob=document.getElementById('joystick');let joyPointer=null;
+function setJoy(e){const r=joyBase.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2,max=r.width*.34;let dx=e.clientX-cx,dy=e.clientY-cy,d=Math.hypot(dx,dy)||1;if(d>max){dx=dx/d*max;dy=dy/d*max}joy={dx:dx/max,dy:dy/max};joyKnob.style.transform='translate('+dx+'px,'+dy+'px)'}
+function resetJoy(){joyPointer=null;joy=null;joyKnob.style.transform='translate(0px,0px)'}
+joyBase.addEventListener('pointerdown',e=>{e.preventDefault();joyPointer=e.pointerId;joyBase.setPointerCapture(e.pointerId);setJoy(e)});
+joyBase.addEventListener('pointermove',e=>{if(e.pointerId===joyPointer)setJoy(e)});
+joyBase.addEventListener('pointerup',e=>{if(e.pointerId===joyPointer)resetJoy()});
+joyBase.addEventListener('pointercancel',resetJoy);
+const fire=document.getElementById('fire');fire.addEventListener('pointerdown',e=>{e.preventDefault();fireHeld=true});['pointerup','pointercancel','pointerleave'].forEach(ev=>fire.addEventListener(ev,()=>fireHeld=false));
 
 /* AZNEX NIGHT CITY 2.0 systems */
 const city2={weather:0,tick:0,credits:180,armor:false,weapon:1,npcs:[],cars:[],side:false};
