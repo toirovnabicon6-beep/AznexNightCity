@@ -198,7 +198,7 @@ function person(x,y,a,color,enemy=false,walk=0,bodyAngle=a){
  ctx.fillStyle=enemy?'#244a43':'#40566d';ctx.beginPath();ctx.roundRect(-15,-10-step2*.55,7,17,4);ctx.fill();ctx.beginPath();ctx.roundRect(8,-10-step*.55,7,17,4);ctx.fill();
  ctx.fillStyle=enemy?'#72bba8':'#a9b8c2';ctx.beginPath();ctx.arc(-11,6-step2*.55,3.8,0,Math.PI*2);ctx.fill();ctx.beginPath();ctx.arc(11,6-step*.55,3.8,0,Math.PI*2);ctx.fill();
  ctx.fillStyle=enemy?'#183b39':'#26394f';ctx.beginPath();ctx.roundRect(-11,-14,22,24,6);ctx.fill();
- ctx.fillStyle=enemy?'#39786c':'#536e88';ctx.beginPath();ctx.roundRect(-8,-12,16,17,4);ctx.fill();
+ ctx.fillStyle=enemy?'#39786c':(aznexSuitColor||'#536e88');ctx.beginPath();ctx.roundRect(-8,-12,16,17,4);ctx.fill();
  ctx.fillStyle=enemy?'#15312e':'#182638';ctx.fillRect(-6,-8,12,9);ctx.fillStyle=enemy?'#78c8b4':'#d0b06f';ctx.fillRect(-4,-6,8,2.5);
  ctx.strokeStyle='rgba(220,230,225,.45)';ctx.lineWidth=1;ctx.strokeRect(-7,-11,14,15);
  ctx.fillStyle=enemy?'#102824':'#182536';ctx.beginPath();ctx.roundRect(-7,-17,14,8,3);ctx.fill();ctx.fillStyle=enemy?'#426b60':'#52677a';ctx.fillRect(-4,-16,8,2);
@@ -266,7 +266,7 @@ const savedCity=(()=>{try{return JSON.parse(localStorage.getItem('aznexNightCity
 const city2={weather:0,tick:0,credits:Number.isFinite(savedCity.credits)?savedCity.credits:180,armor:!!savedCity.armor,weapon:Math.max(1,Math.min(3,savedCity.weapon||1)),xp:savedCity.xp||0,level:savedCity.level||1,npcs:[],cars:[],side:!!savedCity.side,rescued:!!savedCity.rescued};
 if(city2.armor)player.maxHp=130;
 const base={x:900,y:2260};
-function saveCity(){try{localStorage.setItem('aznexNightCitySave',JSON.stringify({credits:city2.credits,armor:city2.armor,weapon:city2.weapon,xp:city2.xp,level:city2.level,side:city2.side,rescued:city2.rescued}))}catch(e){}}
+function saveCity(){try{localStorage.setItem('aznexNightCitySave',JSON.stringify({credits:city2.credits,armor:city2.armor,weapon:city2.weapon,xp:city2.xp,level:city2.level,side:city2.side,rescued:city2.rescued,labUnlocked:!!aznexLabUnlocked,labDone:!!aznexLabDone,suit:aznexSuitColor||'#536e88',parkingClaimed:!!aznexParkingClaimed}))}catch(e){}}
 function gainXP(n){city2.xp+=n;while(city2.xp>=city2.level*100){city2.xp-=city2.level*100;city2.level++;city2.credits+=50;player.hp=Math.min(player.maxHp,player.hp+15);beep(980,.16)}saveCity()}
 for(let i=0;i<12;i++)city2.npcs.push({x:180+(i*173)%2100,y:220+(i*251)%1450,t:i});
 city2.carEffects=[];
@@ -565,7 +565,8 @@ if(innerWidth<700)musicBtn.style.cssText+=';right:8px;bottom:142px;padding:6px 8
 
 
 /* AZNEX CITY REALISM 5.0 — LIVING CITY, FACILITIES & CHAPTER 02 */
-let aznexSuitColor='#536e88';
+let aznexSuitColor=savedCity.suit||'#536e88';
+let aznexParkingClaimed=!!savedCity.parkingClaimed;
 let aznexCityRoom=null;
 let aznexRoomX=0,aznexRoomY=0,aznexRoomTick=0;
 let aznexLabUnlocked=!!savedCity.labUnlocked;
@@ -624,7 +625,7 @@ function aznex5Enter(id){
   document.getElementById('az5ok').onclick=aznex5ShowMenu;return;
  }
  aznex5menu.style.display='none';aznexCityRoom=id;aznexRoomX=0;aznexRoomY=175;aznexRoomTick=0;
- started=true;paused=false;hqInside=false;
+ document.getElementById('city2ui').style.display='none';started=true;paused=false;hqInside=false;
  aznex5roombar.style.display='block';aznex5RoomBar();
 }
 function aznex5RoomBar(){
@@ -645,13 +646,13 @@ function aznex5RoomAction(){
   c2show('ДЕЖУРНАЯ ЧАСТЬ','<p>Полиция сообщает: на южной окраине замечен неизвестный передатчик. Его сигнал совпадает с перехватом AZNEX.</p><p>Данные добавлены в журнал главы 02.</p>');
   if(!aznexLabUnlocked){aznexLabUnlocked=true;saveCity();beep(740,.15)}
  }else if(id==='parking'){
-  const reward=aznexLabDone?15:5;city2.credits+=reward;saveCity();c2show('СЛУЖЕБНЫЙ ТЕРМИНАЛ','<p>Найдено '+reward+' кредитов в забытом служебном ящике.</p>');
+  if(!aznexParkingClaimed){const reward=15;city2.credits+=reward;aznexParkingClaimed=true;saveCity();c2show('СЛУЖЕБНЫЙ ТЕРМИНАЛ','<p>Найдено '+reward+' кредитов в забытом служебном ящике.</p>')}else c2show('СЛУЖЕБНЫЙ ТЕРМИНАЛ','<p>Служебный ящик уже пуст.</p>');
  }else if(id==='lab'){
   if(!aznexLabDone){aznexLabDone=true;aznexLabUnlocked=true;city2.credits+=120;gainXP(80);saveCity();showStory('ГЛАВА 02 · СЕКРЕТНАЯ ЛАБОРАТОРИЯ','В архиве найдено подтверждение: отключение сети было испытанием неизвестной системы управления. На экране появляется новая координата за пределами центрального района.');}
   else c2show('АРХИВ ЛАБОРАТОРИИ','<p>Данные главы 02 сохранены. Получено 120 кредитов ранее.</p>');
  }
 }
-function aznex5Exit(){aznexCityRoom=null;aznex5roombar.style.display='none';started=true;paused=false;hqInside=false;player.vx=0;player.vy=0}
+function aznex5Exit(){aznexCityRoom=null;aznex5roombar.style.display='none';document.getElementById('city2ui').style.display='grid';started=true;paused=false;hqInside=false;player.vx=0;player.vy=0}
 function aznex5DrawRoom(){
  ctx.setTransform(1,0,0,1,0,0);ctx.fillStyle='#07111a';ctx.fillRect(0,0,W,H);
  const sx=W/900,sy=H/620;ctx.save();ctx.scale(sx,sy);
@@ -679,11 +680,7 @@ const aznexPrevUpdate5=update;
 update=function(){
  if(!aznexCityRoom){
   aznexPrevUpdate5();
-  if(started&&!paused&&!done&&!hqInside){
-   aznexCityPeopleTick++;
-   if(aznexCityPeopleTick%3===0)city2.npcs.forEach(n=>{n.y+=n.dir*.48;if(n.y<100)n.y=2500;if(n.y>2520)n.y=110});
-  }
-  return;
+    return;
  }
  if(!started||paused)return;
  frame++;aznexRoomTick++;
@@ -697,12 +694,6 @@ const aznexPrevDraw5=draw;
 draw=function(){
  if(aznexCityRoom){aznex5DrawRoom();return}
  aznexPrevDraw5();
- if(!hqInside){
-  const cx=Math.max(0,Math.min(world.w-W/scale,player.x-W/scale/2)),cy=Math.max(0,Math.min(world.h-H/scale,player.y-H/scale/2));
-  ctx.save();ctx.setTransform(scale,0,0,scale,-cx*scale,-cy*scale);
-  city2.npcs.forEach((n,i)=>{ctx.save();ctx.translate(n.x,n.y);ctx.fillStyle='#0008';ctx.beginPath();ctx.ellipse(0,7,6,3,0,0,Math.PI*2);ctx.fill();ctx.fillStyle=['#c6a77c','#7f9d9e','#8b8fb0','#b18a78'][i%4];ctx.beginPath();ctx.roundRect(-3,-8,6,12,2);ctx.fill();ctx.fillStyle='#d3b69b';ctx.beginPath();ctx.arc(0,-11,3,0,Math.PI*2);ctx.fill();ctx.restore()});
-  ctx.restore();
- }
 };
 const aznexOldBag=document.getElementById('c2bag').onclick;
 document.getElementById('c2bag').onclick=()=>{aznexOldBag();};
