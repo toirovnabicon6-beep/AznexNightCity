@@ -49,7 +49,7 @@ h1{color:#c6a1ff;text-shadow:0 0 25px #824aff;letter-spacing:6px}
 (()=>{const c=document.getElementById('game'),ctx=c.getContext('2d');let W,H,scale=1;
 function resize(){W=c.width=innerWidth*devicePixelRatio;H=c.height=innerHeight*devicePixelRatio;scale=devicePixelRatio}addEventListener('resize',resize);resize();
 const world={w:2400,h:1800},player={x:1200,y:900,a:0,hp:100,speed:3.2,vx:0,vy:0,stamina:100};let keys={},mouse={x:0,y:0,down:false},shots=[],enemies=[],score=0,found=0,started=false,done=false,frame=0,joy=null,fireHeld=false,audioCtx=null,soundOn=true,cacheCount=0,paused=false;
-const solids=[];for(let i=0;i<42;i++){let col=i%7,row=Math.floor(i/7),x=145+col*330+(row%2)*45,y=130+row*270;solids.push({x,y,w:190,h:150})}
+const solids=[];for(let i=0;i<42;i++){if(i===24)continue;let col=i%7,row=Math.floor(i/7),x=145+col*330+(row%2)*45,y=130+row*270;solids.push({x,y,w:190,h:150})}
 function blocked(x,y,r=13){return solids.some(b=>x+r>b.x&&x-r<b.x+b.w&&y+r>b.y&&y-r<b.y+b.h)}
 function beep(freq=520,duration=.08,type='sine'){if(!soundOn)return;try{audioCtx=audioCtx||new(window.AudioContext||window.webkitAudioContext)();if(audioCtx.state==='suspended')audioCtx.resume();let o=audioCtx.createOscillator(),g=audioCtx.createGain();o.type=type;o.frequency.value=freq;g.gain.setValueAtTime(.045,audioCtx.currentTime);g.gain.exponentialRampToValueAtTime(.001,audioCtx.currentTime+duration);o.connect(g);g.connect(audioCtx.destination);o.start();o.stop(audioCtx.currentTime+duration)}catch(e){}}
 function movePlayer(dx,dy){let nx=player.x+dx,ny=player.y+dy;if(!blocked(nx,player.y))player.x=nx;if(!blocked(player.x,ny))player.y=ny;player.x=Math.max(18,Math.min(world.w-18,player.x));player.y=Math.max(18,Math.min(world.h-18,player.y))}
@@ -70,6 +70,7 @@ for(let y=45;y<world.h;y+=390){g.beginPath();g.moveTo(0,y);g.lineTo(world.w,y);g
 for(let x=50;x<world.w;x+=420)for(let y=45;y<world.h;y+=390){g.fillStyle='#c6cbd0aa';for(let k=0;k<7;k++){g.fillRect(x+12+k*10,y-15,6,23);g.fillRect(x+12+k*10,y+82,6,23)}}
 // Buildings: layered footprint, walls, roof panels, parapets and rooftop equipment
 for(let i=0;i<42;i++){
+if(i===24)continue; // центральный квартал заменён городской площадью
 let col=i%7,row=Math.floor(i/7),x=145+col*330+(row%2)*45,y=130+row*270;
 let roof=['#424c55','#3b4851','#50565a','#394751'][i%4];
 g.fillStyle='#05090eaa';g.fillRect(x+13,y+19,190,154);
@@ -96,6 +97,42 @@ g.fillStyle='#b78a50';g.fillRect(x+94,y+68,3,3);
 // Building edge lights
 g.fillStyle='#d4a86c';g.globalAlpha=.8;for(let q=0;q<6;q++)g.fillRect(x+12+q*31,y+143,3,2);g.globalAlpha=1;
 if(i===10){g.save();g.shadowColor='#9b59ff';g.shadowBlur=24;g.fillStyle='#190d35';g.fillRect(x+32,y+38,126,31);g.strokeStyle='#a77cff';g.lineWidth=2;g.strokeRect(x+32,y+38,126,31);g.fillStyle='#e3d3ff';g.font='bold 18px Arial';g.fillText('AZNEX',x+54,y+60);g.restore()}
+}
+// DUSHANBE CITY CENTER — central pedestrian square, fountain and Somoni monument
+{
+const x=1135,y=940,w=190,h=150;
+ctx.save();
+// stone plaza and decorative paving
+ctx.fillStyle='#b2a58b';ctx.fillRect(x,y,w,h);
+ctx.fillStyle='#c9bea6';ctx.fillRect(x+7,y+7,w-14,h-14);
+ctx.strokeStyle='#756d60';ctx.lineWidth=2;ctx.strokeRect(x+8,y+8,w-16,h-16);
+ctx.strokeStyle='#8c826f';ctx.lineWidth=1;
+for(let k=1;k<8;k++){ctx.beginPath();ctx.moveTo(x+8+k*22,y+8);ctx.lineTo(x+8+k*22,y+h-8);ctx.stroke()}
+for(let k=1;k<6;k++){ctx.beginPath();ctx.moveTo(x+8,y+8+k*22);ctx.lineTo(x+w-8,y+8+k*22);ctx.stroke()}
+// landscaped garden beds
+for(const bx of [x+20,x+w-48]){ctx.fillStyle='#263f31';ctx.beginPath();ctx.roundRect(bx,y+18,28,42,7);ctx.fill();for(let q=0;q<5;q++){ctx.fillStyle=q%2?'#568052':'#78965b';ctx.beginPath();ctx.arc(bx+7+(q%2)*12,y+26+q*6,5,0,Math.PI*2);ctx.fill()}}
+ctx.fillStyle='#d9d0bd';ctx.fillRect(x+57,y+18,76,112);
+// fountain basin
+ctx.fillStyle='#5b666a';ctx.beginPath();ctx.ellipse(x+95,y+76,34,27,0,0,Math.PI*2);ctx.fill();
+ctx.fillStyle='#4d9ca9';ctx.beginPath();ctx.ellipse(x+95,y+74,29,22,0,0,Math.PI*2);ctx.fill();
+ctx.strokeStyle='#d7e6e4';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(x+95,y+72);ctx.lineTo(x+95,y+48);ctx.stroke();
+ctx.fillStyle='#bde8e8';ctx.beginPath();ctx.arc(x+95,y+46,4,0,Math.PI*2);ctx.fill();
+// central monument on a raised plinth
+ctx.fillStyle='#625c52';ctx.fillRect(x+83,y+105,24,13);
+ctx.fillStyle='#a88b60';ctx.fillRect(x+87,y+91,16,14);
+ctx.fillStyle='#c8a66c';ctx.fillRect(x+90,y+73,10,20);
+ctx.fillStyle='#e0c28a';ctx.beginPath();ctx.moveTo(x+88,y+75);ctx.lineTo(x+95,y+63);ctx.lineTo(x+102,y+75);ctx.closePath();ctx.fill();
+// flagpole with Tajikistan-inspired tricolor
+ctx.fillStyle='#d7dce0';ctx.fillRect(x+151,y+20,3,54);
+ctx.fillStyle='#d53d48';ctx.fillRect(x+154,y+21,22,7);
+ctx.fillStyle='#f1f0e8';ctx.fillRect(x+154,y+28,22,7);
+ctx.fillStyle='#26965c';ctx.fillRect(x+154,y+35,22,7);
+ctx.fillStyle='#d8b45f';ctx.fillRect(x+163,y+30,4,3);
+// district sign
+ctx.fillStyle='#172633';ctx.fillRect(x+48,y+128,96,15);
+ctx.strokeStyle='#d5b46c';ctx.strokeRect(x+48,y+128,96,15);
+ctx.fillStyle='#f6e5bd';ctx.font='bold 9px Arial';ctx.textAlign='center';ctx.fillText('ДУШАНБЕ · ЦЕНТР',x+96,y+139);
+ctx.restore();
 }
 // Park trees with layered canopies and cast shadows
 for(let i=0;i<65;i++){let x=(i*173)%world.w,y=(i*281)%world.h,r=13+(i%4)*3;
