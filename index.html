@@ -278,6 +278,12 @@ city2.cars.push({x:850,y:180,axis:'v',dir:1,speed:1.3,color:'#596d79',dead:false
 city2.cars.push({x:950,y:1450,axis:'v',dir:-1,speed:1.4,color:'#7b6558',dead:false});
 city2.cars.push({x:850,y:1480,axis:'v',dir:1,speed:1.25,color:'#6e7668',dead:false});
 city2.cars.push({x:950,y:420,axis:'v',dir:-1,speed:1.35,color:'#766b82',dead:false});
+/* CITY 4.0: marked police patrol vehicles */
+city2.cars.push({x:260,y:roadRows[1]-22,axis:'h',dir:1,speed:1.12,color:'#263d58',dead:false,police:true});
+city2.cars.push({x:950,y:2050,axis:'v',dir:-1,speed:1.08,color:'#263d58',dead:false,police:true});
+/* Keep pedestrians on the clear sidewalks beside Rudaki Avenue. */
+city2.npcs.forEach((n,i)=>{n.x=i%2?1042:758;n.y=150+(i*191)%2250;n.dir=i%2?1:-1;n.t=i});
+
 function explodeCar(v){
  if(!v||v.dead)return;
  v.dead=true;v.deadAt=frame;
@@ -300,17 +306,33 @@ document.getElementById('c2shop').onclick=()=>c2show('УЛИЧНЫЙ ТЕРМИ�
 document.getElementById('c2map').onclick=()=>c2show('РАЙОН ИСМОИЛИ СОМОНИ','<p>ПРОСПЕКТ РУДАКИ — главная городская ось.</p><p>ПАРК РУДАКИ — аллеи, фонтаны и флагшток.</p><p>ПЛОЩАДЬ ДУСТИ — монумент Исмоили Сомони.</p><p>НАЦИОНАЛЬНАЯ БИБЛИОТЕКА · НАЦИОНАЛЬНЫЙ МУЗЕЙ · ТЕАТР АЙНИ.</p><p>Игровая карта художественно адаптирована и не является точной навигационной схемой.</p>');
 panel.addEventListener('click',e=>{if(e.target.id==='c2armor'&&city2.credits>=100&&!city2.armor){city2.credits-=100;city2.armor=true;player.maxHp=130;player.hp=Math.min(130,player.hp+30);saveCity();c2show('БРОНЕПЛИТА ЭКИПИРОВАНА','<p>Максимальная энергия увеличена до 130.</p>')}if(e.target.id==='c2weapon'&&city2.credits>=150&&city2.weapon<3){city2.credits-=150;city2.weapon++;saveCity();c2show('БЛАСТЕР УЛУЧШЕН','<p>Уровень '+city2.weapon+'</p>')}if(e.target.id==='c2heal'&&city2.credits>=30&&player.hp<player.maxHp){city2.credits-=30;player.hp=player.maxHp;saveCity();c2show('ЭНЕРГИЯ ВОССТАНОВЛЕНА','<p>Запас энергии полностью восстановлен.</p>')}if(e.target.id==='c2save'){saveCity();c2show('ПРОГРЕСС СОХРАНЁН','<p>Кредиты, экипировка и уровень записаны на этом устройстве.</p>')}});
 let lastFoundForWave=found;
-const updateBase2=update;update=function(){updateBase2();if(!started||done||paused)return;city2.tick++;if(found>lastFoundForWave){const wave=found;lastFoundForWave=found;const guards=[{x:260+wave*95,y:700+wave*290},{x:1510-wave*80,y:1120+wave*210}];guards.forEach((p,i)=>enemies.push({x:p.x,y:p.y,hp:4+wave,s:1.3+wave*.12,phase:i*2,ax:p.x,ay:p.y,elite:wave===3}));if(wave===3&&!window.aznexBossSpawned){window.aznexBossSpawned=true;enemies.push({x:900,y:2280,hp:16,s:1.55,phase:0,ax:900,ay:2280,elite:true,boss:true})}showStory('ТРЕВОГА · ВОЛНА '+wave,'Враги получили сигнал активации узла. Они атакуют с дистанции — используй здания как укрытие.');alarm=Math.min(3,alarm+1);beep(150,.25,'sawtooth')}if(city2.tick>1000){city2.weather=(city2.weather+1)%3;city2.tick=0}city2.npcs.forEach(n=>{n.x+=Math.sin(frame*.009+n.t)*.22;n.y+=Math.cos(frame*.008+n.t)*.18});const horizontalGreen=(frame%600)<300;
+const updateBase2=update;update=function(){updateBase2();if(!started||done||paused)return;city2.tick++;if(found>lastFoundForWave){const wave=found;lastFoundForWave=found;const guards=[{x:260+wave*95,y:700+wave*290},{x:1510-wave*80,y:1120+wave*210}];guards.forEach((p,i)=>enemies.push({x:p.x,y:p.y,hp:4+wave,s:1.3+wave*.12,phase:i*2,ax:p.x,ay:p.y,elite:wave===3}));if(wave===3&&!window.aznexBossSpawned){window.aznexBossSpawned=true;enemies.push({x:900,y:2280,hp:16,s:1.55,phase:0,ax:900,ay:2280,elite:true,boss:true})}showStory('ТРЕВОГА · ВОЛНА '+wave,'Враги получили сигнал активации узла. Они атакуют с дистанции — используй здания как укрытие.');alarm=Math.min(3,alarm+1);beep(150,.25,'sawtooth')}if(city2.tick>1000){city2.weather=(city2.weather+1)%3;city2.tick=0}/* Pedestrians use the two clear sidewalk corridors and turn around at district edges. */
+city2.npcs.forEach(n=>{n.y+=n.dir*.34;if(n.y>world.h-80)n.dir=-1;if(n.y<80)n.dir=1;n.x+=(n.t%2?1:-1)*Math.sin(frame*.012+n.t)*.035});
+const horizontalGreen=(frame%720)<360;
+/* Vehicle footprint collision: cars brake before buildings instead of clipping through them. */
+function trafficBlocked(v,nx,ny){
+ const halfL=27,halfW=11;
+ return solids.some(b=>{
+  const l=v.axis==='h'?nx-halfL:nx-halfW,r=v.axis==='h'?nx+halfL:nx+halfW;
+  const t=v.axis==='h'?ny-halfW:ny-halfL,bt=v.axis==='h'?ny+halfW:ny+halfL;
+  return r>b.x&&l<b.x+b.w&&bt>b.y&&t<b.y+b.h;
+ });
+}
 city2.cars.forEach(v=>{
  if(v.dead)return;
- let blockedBySignal=false;
- if(v.axis==='h'){
-  if(!horizontalGreen&&Math.abs(v.x-900)<74)blockedBySignal=true;
-  if(!blockedBySignal){v.x+=v.dir*v.speed;if(v.dir>0&&v.x>world.w+35)v.x=-35;if(v.dir<0&&v.x< -35)v.x=world.w+35}
- }else{
-  for(const cy of roadRows){if(horizontalGreen&&Math.abs(v.y-cy)<74){blockedBySignal=true;break}}
-  if(!blockedBySignal){v.y+=v.dir*v.speed;if(v.dir>0&&v.y>world.h+35)v.y=-35;if(v.dir<0&&v.y< -35)v.y=world.h+35}
- }
+ let red=false;
+ if(v.axis==='h'&&!horizontalGreen&&Math.abs(v.x-900)<76)red=true;
+ if(v.axis==='v'&&horizontalGreen&&roadRows.some(cy=>Math.abs(v.y-cy)<76))red=true;
+ if(red){v.brake=Math.min(1,(v.brake||0)+.18);return}
+ v.brake=Math.max(0,(v.brake||0)-.12);
+ const step=v.dir*v.speed*(1-(v.brake||0));
+ const nx=v.x+(v.axis==='h'?step:0),ny=v.y+(v.axis==='v'?step:0);
+ if(trafficBlocked(v,nx,ny)){v.brake=Math.min(1,(v.brake||0)+.3);return}
+ v.x=nx;v.y=ny;
+ if(v.axis==='h'&&v.dir>0&&v.x>world.w+35)v.x=-35;
+ if(v.axis==='h'&&v.dir<0&&v.x< -35)v.x=world.w+35;
+ if(v.axis==='v'&&v.dir>0&&v.y>world.h+35)v.y=-35;
+ if(v.axis==='v'&&v.dir<0&&v.y< -35)v.y=world.h+35;
 });
 city2.carEffects=city2.carEffects.filter(e=>{e.life--;return e.life>0});if(!city2.side&&Math.hypot(player.x-1390,player.y-760)<42){city2.side=true;city2.rescued=true;city2.credits+=60;score+=75;gainXP(35);saveCity();beep(840,.16)}if(frame%1200===0){city2.credits+=15;saveCity()}};
 const drawBase2=draw;draw=function(){drawBase2();const cx=Math.max(0,Math.min(world.w-W/scale,player.x-W/scale/2)),cy=Math.max(0,Math.min(world.h-H/scale,player.y-H/scale/2));ctx.save();ctx.setTransform(scale,0,0,scale,-cx*scale,-cy*scale);ctx.fillStyle='#101d2b';ctx.beginPath();ctx.roundRect(base.x-48,base.y-34,96,68,10);ctx.fill();ctx.strokeStyle='#a98aff';ctx.lineWidth=3;ctx.strokeRect(base.x-48,base.y-34,96,68);ctx.fillStyle='#bda0ff';ctx.font='bold 13px Arial';ctx.textAlign='center';ctx.fillText('AZNEX HQ',base.x,base.y+4);ctx.fillStyle='#6ce8d0';ctx.beginPath();ctx.arc(base.x,base.y-19,5,0,Math.PI*2);ctx.fill();city2.cars.forEach((v,i)=>{
@@ -325,9 +347,10 @@ const drawBase2=draw;draw=function(){drawBase2();const cx=Math.max(0,Math.min(wo
  ctx.fillStyle='#a9c1c7';ctx.fillRect(-10,-7,18,2);
  ctx.fillStyle='#f5d99c';ctx.fillRect(v.dir>0?21:-24,-7,3,5);ctx.fillRect(v.dir>0?21:-24,5,3,5);
  ctx.fillStyle='#d94d49';ctx.fillRect(v.dir>0?-24:21,-7,3,5);ctx.fillRect(v.dir>0?-24:21,5,3,5);
+ if(v.police){ctx.fillStyle=(Math.floor(frame/8)%2)?'#ff334e':'#258dff';ctx.fillRect(-5,-10,7,3);ctx.fillStyle=(Math.floor(frame/8)%2)?'#258dff':'#ff334e';ctx.fillRect(2,-10,7,3);ctx.globalAlpha=.18;ctx.fillStyle='#ff304b';ctx.beginPath();ctx.arc(-2,-12,18,0,Math.PI*2);ctx.fill();ctx.fillStyle='#258dff';ctx.beginPath();ctx.arc(7,-12,18,0,Math.PI*2);ctx.fill()}
  ctx.restore();
 });
-city2.carEffects.forEach(e=>{const a=e.life/e.max;ctx.save();ctx.globalAlpha=a;ctx.strokeStyle='#ffb45b';ctx.lineWidth=3;ctx.beginPath();ctx.arc(e.x,e.y,48*(1-a)+5,0,Math.PI*2);ctx.stroke();ctx.fillStyle='#ff6a35';ctx.globalAlpha=a*.25;ctx.beginPath();ctx.arc(e.x,e.y,34*(1-a)+8,0,Math.PI*2);ctx.fill();ctx.restore()});city2.npcs.forEach(n=>{ctx.fillStyle='#c0a78e';ctx.beginPath();ctx.arc(n.x,n.y-7,4,0,7);ctx.fill();ctx.fillStyle='#557e90';ctx.fillRect(n.x-4,n.y-3,8,10);ctx.fillStyle='#17232c';ctx.fillRect(n.x-3,n.y+7,3,5);ctx.fillRect(n.x+1,n.y+7,3,5)});if(!city2.side){ctx.strokeStyle='#52e7d0';ctx.lineWidth=3;ctx.beginPath();ctx.arc(1390,760,20+Math.sin(frame*.08)*4,0,7);ctx.stroke();ctx.fillStyle='white';ctx.font='bold 11px Arial';ctx.fillText('SOS · ПАРК',1350,764)}ctx.restore();ctx.save();ctx.setTransform(1,0,0,1,0,0);if(city2.weather===0){ctx.strokeStyle='#9bc8e633';for(let i=0;i<90;i++){let x=(i*97+frame*3)%W,y=(i*173+frame*8)%H;ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x-5,y+16);ctx.stroke()}}else if(city2.weather===1){ctx.fillStyle='#b4c9d018';ctx.fillRect(0,0,W,H)}ctx.fillStyle='#d6e4ff';ctx.font='bold 11px Arial';ctx.textAlign='right';ctx.fillText((city2.weather===0?'ДОЖДЬ':city2.weather===1?'ТУМАН':'ЯСНО')+' · КРЕДИТЫ '+city2.credits,W-16,H-16);ctx.restore()};
+city2.carEffects.forEach(e=>{const a=e.life/e.max;ctx.save();ctx.globalAlpha=a;ctx.strokeStyle='#ffb45b';ctx.lineWidth=3;ctx.beginPath();ctx.arc(e.x,e.y,48*(1-a)+5,0,Math.PI*2);ctx.stroke();ctx.fillStyle='#ff6a35';ctx.globalAlpha=a*.25;ctx.beginPath();ctx.arc(e.x,e.y,34*(1-a)+8,0,Math.PI*2);ctx.fill();ctx.restore()});city2.npcs.forEach(n=>{ctx.fillStyle='#c0a78e';ctx.beginPath();ctx.arc(n.x,n.y-7,4,0,7);ctx.fill();ctx.fillStyle='#557e90';ctx.fillRect(n.x-4,n.y-3,8,10);ctx.fillStyle='#17232c';ctx.fillRect(n.x-3,n.y+7,3,5);ctx.fillRect(n.x+1,n.y+7,3,5)});if(!city2.side){ctx.strokeStyle='#52e7d0';ctx.lineWidth=3;ctx.beginPath();ctx.arc(1390,760,20+Math.sin(frame*.08)*4,0,7);ctx.stroke();ctx.fillStyle='white';ctx.font='bold 11px Arial';ctx.fillText('SOS · ПАРК',1350,764)}ctx.restore();ctx.save();ctx.setTransform(1,0,0,1,0,0);if(city2.weather===0){ctx.strokeStyle='#9bc8e633';for(let i=0;i<90;i++){let x=(i*97+frame*3)%W,y=(i*173+frame*8)%H;ctx.beginPath();ctx.moveTo(x,y);ctx.lineTo(x-5,y+16);ctx.stroke()}}else if(city2.weather===1){ctx.fillStyle='#b4c9d018';ctx.fillRect(0,0,W,H)}ctx.fillStyle='#d6e4ff';ctx.font='bold 11px Arial';ctx.textAlign='right';ctx.fillText((city2.weather===0?'ДОЖДЬ':city2.weather===1?'ТУМАН':'ЯСНО')+' · '+(horizontalGreen?'РУДАКИ: ЗЕЛЁНЫЙ':'РУДАКИ: КРАСНЫЙ')+' · КРЕДИТЫ '+city2.credits,W-16,H-16);ctx.restore()};
 
 
 /* STORY CAMPAIGN / TACTICAL HUD */
