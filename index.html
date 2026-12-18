@@ -365,5 +365,108 @@ document.getElementById('sound').onclick=()=>{oldSoundClick();if(!soundOn)hqStop
 document.getElementById('start').onclick=()=>{started=false;player.x=base.x;player.y=base.y;document.getElementById('overlay').style.display='none';shelter.style.display='flex';hqRefresh();beep(520,.12)};
 player.x=base.x;player.y=base.y;document.getElementById('overlay').style.display='none';shelter.style.display='flex';hqRefresh();
 
-})();;
+
+
+/* AZNEX WALKABLE HQ INTERIOR */
+let hqInside=true;
+const hqDoor={x:900,y:2260};
+const hqRoomUI=document.createElement('div');
+hqRoomUI.id='hqRoomUI';
+hqRoomUI.style.cssText='position:fixed;z-index:22;left:50%;top:12px;transform:translateX(-50%);width:min(430px,90vw);display:none;pointer-events:none;text-align:center;font:11px Arial;color:#d7f5ff;text-shadow:0 2px 5px #000;letter-spacing:1px';
+hqRoomUI.innerHTML='<div style="background:#071722d9;border:1px solid #68cbd477;border-radius:9px;padding:8px 12px">AZNEX HQ · УКРЫТИЕ <div id="hqRoomHint" style="margin-top:5px;color:#8ce6d5">Ты в безопасности. Подойди к шлюзу, чтобы выйти.</div></div>';
+document.body.appendChild(hqRoomUI);
+const hqExitBtn=document.createElement('button');
+hqExitBtn.textContent='ВЫЙТИ ИЗ ШТАБА';
+hqExitBtn.style.cssText='position:fixed;z-index:23;bottom:100px;left:50%;transform:translateX(-50%);display:none;padding:12px 18px;border-radius:9px;border:1px solid #8cf5db;background:#116e69;color:white;font-weight:bold;letter-spacing:1px';
+document.body.appendChild(hqExitBtn);
+function hqLeaveRoom(){
+ hqInside=false;started=true;paused=false;
+ player.x=base.x;player.y=base.y+85;player.vx=0;player.vy=0;
+ hqRoomUI.style.display='none';hqExitBtn.style.display='none';
+ shelter.style.display='none';document.getElementById('overlay').style.display='none';
+ hqAmbient();beep(680,.13,'triangle');
+ showStory('ВЫХОД ИЗ УКРЫТИЯ','Шлюз AZNEX открыт. Ты вышел на улицы района Исмоили Сомони. Возвращайся в штаб, когда понадобится.');
+}
+function hqEnterRoom(){
+ hqInside=true;started=true;paused=false;done=false;
+ player.x=900;player.y=2360;player.vx=0;player.vy=0;
+ shelter.style.display='none';document.getElementById('overlay').style.display='none';
+ hqRoomUI.style.display='block';hqExitBtn.style.display='block';
+ hqStopAmbient();hqRefresh();beep(320,.12,'triangle');
+}
+hqExitBtn.onclick=hqLeaveRoom;
+function hqDrawRoom(){
+ ctx.setTransform(1,0,0,1,0,0);ctx.fillStyle='#071019';ctx.fillRect(0,0,W,H);
+ const sx=W/1000,sy=H/700;ctx.save();ctx.scale(sx,sy);
+ // Solid bunker floor and heavy walls
+ const grd=ctx.createLinearGradient(0,0,0,700);grd.addColorStop(0,'#263945');grd.addColorStop(1,'#111f2a');ctx.fillStyle=grd;ctx.fillRect(0,0,1000,700);
+ ctx.fillStyle='#0a141d';ctx.fillRect(28,28,944,644);
+ ctx.fillStyle='#314b59';ctx.fillRect(42,42,916,616);
+ ctx.strokeStyle='#7bb3c1';ctx.lineWidth=5;ctx.strokeRect(42,42,916,616);
+ // floor tiles
+ for(let y=70;y<650;y+=48){for(let x=65;x<940;x+=58){ctx.fillStyle=(x/58+y/48|0)%2?'#263b46':'#293f49';ctx.fillRect(x,y,55,45);ctx.strokeStyle='#526a72';ctx.lineWidth=1;ctx.strokeRect(x,y,55,45)}}
+ // overhead strip lights
+ for(let x=150;x<900;x+=250){ctx.fillStyle='#7de3ed';ctx.shadowColor='#72e7ef';ctx.shadowBlur=24;ctx.fillRect(x,49,105,7);ctx.shadowBlur=0}
+ // command wall, large live situation display
+ ctx.fillStyle='#101a24';ctx.fillRect(175,76,650,174);ctx.strokeStyle='#70bdc7';ctx.lineWidth=4;ctx.strokeRect(175,76,650,174);
+ const monitor=ctx.createLinearGradient(0,80,0,245);monitor.addColorStop(0,'#092b35');monitor.addColorStop(1,'#07151f');ctx.fillStyle=monitor;ctx.fillRect(184,85,632,156);
+ ctx.fillStyle='#80e3df';ctx.font='bold 17px Arial';ctx.fillText('AZNEX // ГОРОДСКОЙ МОНИТОРИНГ',205,111);
+ ctx.fillStyle='#e7bd75';ctx.font='bold 12px Arial';ctx.fillText('ЭКСТРЕННЫЙ ЭФИР · ДУШАНБЕ 2049',205,134);
+ // stylized city signal map on display
+ ctx.strokeStyle='#377e80';ctx.lineWidth=2;ctx.beginPath();ctx.moveTo(210,210);ctx.lineTo(210,154);ctx.lineTo(320,154);ctx.lineTo(320,220);ctx.lineTo(440,220);ctx.lineTo(440,155);ctx.lineTo(560,155);ctx.lineTo(560,220);ctx.lineTo(680,220);ctx.stroke();
+ for(let i=0;i<7;i++){ctx.fillStyle=i%3===0?'#ff6974':'#72e6c6';ctx.beginPath();ctx.arc(225+i*83,178+(i%2)*24,5+Math.sin(frame*.08+i)*2,0,Math.PI*2);ctx.fill()}
+ ctx.fillStyle='#dceef0';ctx.font='11px Arial';ctx.fillText('3 УЗЛА СВЯЗИ · СИГНАЛ НЕСТАБИЛЕН',600,135);
+ // side workstations
+ for(let i=0;i<3;i++){let x=105+i*305;ctx.fillStyle='#101c25';ctx.fillRect(x,285,230,92);ctx.fillStyle='#45636b';ctx.fillRect(x+12,297,206,58);ctx.fillStyle='#0a2830';ctx.fillRect(x+18,303,194,46);ctx.strokeStyle='#54c7c2';ctx.lineWidth=1;ctx.beginPath();ctx.moveTo(x+25,337);ctx.lineTo(x+55,323);ctx.lineTo(x+80,331);ctx.lineTo(x+112,311);ctx.lineTo(x+148,328);ctx.lineTo(x+185,314);ctx.stroke();ctx.fillStyle='#758f97';ctx.fillRect(x+3,377,224,9)}
+ // radio desk / signal speakers
+ ctx.fillStyle='#394e58';ctx.fillRect(355,420,290,80);ctx.fillStyle='#172b36';ctx.fillRect(369,430,262,48);for(let i=0;i<5;i++){ctx.fillStyle=i%2?'#6ce0c4':'#e7b969';ctx.fillRect(383+i*46,439,30,4+Math.sin(frame*.07+i)*4);ctx.fillStyle='#a8bbc0';ctx.beginPath();ctx.arc(398+i*46,462,5,0,7);ctx.fill()}
+ ctx.fillStyle='#d8e9e9';ctx.font='bold 12px Arial';ctx.fillText('РАДИО / ПЕРЕХВАТ',426,518);
+ // medical corner
+ ctx.fillStyle='#334954';ctx.fillRect(72,445,190,96);ctx.fillStyle='#9cb6b5';ctx.fillRect(85,457,164,60);ctx.fillStyle='#d8e5e1';ctx.fillRect(157,465,18,43);ctx.fillRect(145,478,42,17);ctx.fillStyle='#9de4d2';ctx.font='11px Arial';ctx.fillText('МЕДБЛОК',130,562);
+ // lockers and supply racks
+ for(let i=0;i<5;i++){ctx.fillStyle='#455b63';ctx.fillRect(725+i*42,420,34,126);ctx.fillStyle='#172934';ctx.fillRect(730+i*42,426,24,111);ctx.strokeStyle='#81999b';ctx.strokeRect(730+i*42,426,24,111);ctx.fillStyle='#d4b16b';ctx.fillRect(748+i*42,476,3,8)}
+ ctx.fillStyle='#c9d9db';ctx.font='11px Arial';ctx.fillText('СКЛАД СНАРЯЖЕНИЯ',748,565);
+ // entrance airlock at bottom of screen
+ ctx.fillStyle='#111b22';ctx.fillRect(390,570,220,75);ctx.fillStyle='#607781';ctx.fillRect(405,580,190,58);ctx.fillStyle='#192d37';ctx.fillRect(425,584,150,49);ctx.strokeStyle='#86d6d8';ctx.lineWidth=3;ctx.strokeRect(425,584,150,49);
+ ctx.fillStyle='#b6e8e4';ctx.font='bold 12px Arial';ctx.fillText('ВНЕШНИЙ ШЛЮЗ',455,616);
+ ctx.fillStyle='#e5c47e';ctx.font='11px Arial';ctx.fillText('НОВОСТИ · РАДИО · СКЛАД · МЕДБЛОК',300,690);
+ // character in room, top-down
+ const px=500+(player.x-900)*.55,py=555+(player.y-2360)*.55;
+ ctx.fillStyle='#0009';ctx.beginPath();ctx.ellipse(px,py+9,13,8,0,0,Math.PI*2);ctx.fill();
+ ctx.fillStyle='#263b50';ctx.beginPath();ctx.roundRect(px-9,py-11,18,25,6);ctx.fill();
+ ctx.fillStyle='#d8b18c';ctx.beginPath();ctx.arc(px,py-14,8,0,Math.PI*2);ctx.fill();
+ ctx.fillStyle='#6d91a3';ctx.fillRect(px-11,py-3,22,7);
+ ctx.fillStyle='#e3f3f1';ctx.font='10px Arial';ctx.textAlign='center';ctx.fillText('ОПЕРАТИВНИК',px,py+30);ctx.textAlign='left';
+ ctx.restore();
+ // subtle vignette
+ const vg=ctx.createRadialGradient(W/2,H/2,Math.min(W,H)*.2,W/2,H/2,Math.max(W,H)*.75);vg.addColorStop(0,'transparent');vg.addColorStop(1,'#000b');ctx.fillStyle=vg;ctx.fillRect(0,0,W,H);
+}
+const previousHQUpdate=update;
+update=function(){
+ if(!hqInside){previousHQUpdate();return}
+ if(!started||paused)return;
+ frame++;
+ let dx=(keys.d||keys.ArrowRight?1:0)-(keys.a||keys.ArrowLeft?1:0);
+ let dy=(keys.s||keys.ArrowDown?1:0)-(keys.w||keys.ArrowUp?1:0);
+ if(joy){dx=joy.dx;dy=joy.dy}
+ const len=Math.hypot(dx,dy)||1;if(dx||dy){dx/=len;dy/=len;player.facing=Math.atan2(dy,dx)}
+ player.x=Math.max(-620,Math.min(620,player.x+dx*3.2));
+ player.y=Math.max(-650,Math.min(520,player.y+dy*3.2));
+ const nearDoor=player.y>470&&Math.abs(player.x)<130;
+ document.getElementById('hqRoomHint').textContent=nearDoor?'ШЛЮЗ РЯДОМ · НАЖМИ «ВЫЙТИ ИЗ ШТАБА»':'Ты в безопасности. Исследуй помещение и подойди к внешнему шлюзу.';
+ if(nearDoor&&((keys.e||keys.Enter)||fireHeld)){hqLeaveRoom();keys.e=false;keys.Enter=false;fireHeld=false}
+};
+const previousHQDraw=draw;
+draw=function(){if(hqInside){hqDrawRoom();return}previousHQDraw()};
+document.getElementById('c2base').onclick=()=>{
+ if(Math.hypot(player.x-base.x,player.y-base.y)>145){c2show('ШТАБ AZNEX','<p>Штаб находится в юго-восточном секторе. Найди здание на карте и подойди к нему.</p>');return}
+ hqEnterRoom();
+};
+document.getElementById('start').onclick=()=>{hqEnterRoom()};
+document.getElementById('leaveHQ').onclick=hqLeaveRoom;
+player.x=0;player.y=0;hqInside=true;started=true;paused=false;
+shelter.style.display='none';document.getElementById('overlay').style.display='none';
+hqRoomUI.style.display='block';hqExitBtn.style.display='block';
+
+})();;;
 </script></body></html>
