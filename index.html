@@ -699,5 +699,64 @@ draw=function(){
 const aznexOldBag=document.getElementById('c2bag').onclick;
 document.getElementById('c2bag').onclick=()=>{aznexOldBag();};
 
+
+/* AZNEX NIGHT CITY 6.0 — LIVING CITY EXPANSION */
+const aznex6Style=document.createElement('style');
+aznex6Style.textContent='#aznex6open{position:fixed;z-index:9;right:14px;top:166px;padding:9px 12px;background:#102b35ed;border:1px solid #65d8d1;border-radius:9px;color:#eaffff;font-size:10px;letter-spacing:1px;box-shadow:0 0 18px #2fc5c044}#aznex6panel{position:fixed;z-index:40;left:50%;top:50%;transform:translate(-50%,-50%);width:min(430px,92vw);max-height:86vh;overflow:auto;padding:17px;background:linear-gradient(145deg,#0b1c29f7,#10152af7);border:1px solid #63c9cb;border-radius:15px;color:#effaff;box-shadow:0 20px 70px #000c;font:12px Arial;display:none}#aznex6panel h2{margin:0 0 8px;color:#8ce8e0;letter-spacing:2px}#aznex6panel p{color:#b5cbd2;line-height:1.5}#aznex6panel button{display:block;width:100%;margin:7px 0;padding:11px;border-radius:8px;background:#153443;border:1px solid #4d9b9d;color:#f3ffff;font-size:11px;letter-spacing:.5px}#aznex6panel button.secondary{background:#151f2e;border-color:#66798a}#aznex6hint{position:fixed;z-index:8;left:50%;top:62px;transform:translateX(-50%);padding:7px 11px;border:1px solid #6bd4c688;border-radius:9px;background:#071722d9;color:#c8fff1;font:bold 10px Arial;pointer-events:none;display:none;white-space:nowrap}@media(max-width:700px){#aznex6open{right:8px;top:190px;padding:6px 8px;font-size:8px}#aznex6hint{top:48px;font-size:8px}}';
+document.head.appendChild(aznex6Style);
+const aznex6open=document.createElement('button');aznex6open.id='aznex6open';aznex6open.textContent='ГОРОД 6.0';document.body.appendChild(aznex6open);
+const aznex6panel=document.createElement('div');aznex6panel.id='aznex6panel';document.body.appendChild(aznex6panel);
+const aznex6hint=document.createElement('div');aznex6hint.id='aznex6hint';aznex6hint.textContent='ГЛАВА 02 · НАЙДИ 3 ФРАГМЕНТА АРХИВА';document.body.appendChild(aznex6hint);
+let aznex6Data=(()=>{try{return JSON.parse(localStorage.getItem('aznexNightCity6')||'{}')}catch(e){return {}}})();
+let aznex6Collected=Array.isArray(aznex6Data.collected)?aznex6Data.collected:[];
+let aznex6WeatherLock=aznex6Data.weatherLock===true;
+let aznex6WeatherChoice=Number.isInteger(aznex6Data.weather)?aznex6Data.weather:null;
+const aznex6Archives=[{x:700,y:650,name:'АРХИВ · РУДАКИ'},{x:1090,y:1450,name:'АРХИВ · ЦЕНТР'},{x:700,y:2050,name:'АРХИВ · ЮЖНЫЙ СЕКТОР'}];
+function aznex6Save(){try{localStorage.setItem('aznexNightCity6',JSON.stringify({collected:aznex6Collected,weatherLock:aznex6WeatherLock,weather:aznex6WeatherChoice}))}catch(e){}}
+function aznex6Menu(){
+ const count=aznex6Collected.length;aznex6panel.style.display='block';
+ aznex6panel.innerHTML='<h2>AZNEX NIGHT CITY · 6.0</h2><p>ЖИВОЙ ГОРОД · ДИНАМИЧЕСКИЕ УСЛОВИЯ · ГЛАВА 02</p><p><b>АРХИВНЫЕ ДАННЫЕ:</b> '+count+'/3 фрагмента</p><p>Найди три светящихся терминала в центральном районе. Подойди вплотную, чтобы автоматически получить данные. За полный комплект начисляется награда.</p><button id="az6weather">ПОГОДА: '+(aznex6WeatherLock?['ДОЖДЬ','ТУМАН','ЯСНО'][city2.weather]+' · ЗАКРЕПЛЕНА':'АВТОМАТИЧЕСКАЯ СМЕНА')+'</button><button id="az6cycle">СМЕНИТЬ ПОГОДУ</button><button id="az6facilities">СЛУЖБЫ И ЗДАНИЯ</button><button class="secondary" id="az6close">ЗАКРЫТЬ</button>';
+ document.getElementById('az6weather').onclick=()=>{aznex6WeatherLock=!aznex6WeatherLock;aznex6WeatherChoice=city2.weather;aznex6Save();aznex6Menu()};
+ document.getElementById('az6cycle').onclick=()=>{city2.weather=(city2.weather+1)%3;aznex6WeatherChoice=city2.weather;aznex6WeatherLock=true;aznex6Save();aznex6Menu();beep(620,.08)};
+ document.getElementById('az6facilities').onclick=()=>{aznex6panel.style.display='none';aznex5ShowMenu()};
+ document.getElementById('az6close').onclick=()=>aznex6panel.style.display='none';
+}
+aznex6open.onclick=aznex6Menu;
+const aznex6ExtraCars=[
+ {x:1180,y:394,axis:'h',dir:-1,speed:1.2,color:'#657d87',dead:false},
+ {x:360,y:898,axis:'h',dir:1,speed:1.28,color:'#6b7468',dead:false},
+ {x:1320,y:1294,axis:'h',dir:-1,speed:1.18,color:'#796c7e',dead:false},
+ {x:420,y:1788,axis:'h',dir:1,speed:1.22,color:'#806d5b',dead:false},
+ {x:1540,y:2214,axis:'h',dir:-1,speed:1.25,color:'#526b78',dead:false}
+];
+aznex6ExtraCars.forEach(v=>city2.cars.push(v));
+for(let i=0;i<8;i++){const side=i%2?1060:740;city2.npcs.push({x:side,y:180+i*285,t:40+i,dir:i%2?1:-1})}
+function aznex6CollectArchive(i){
+ if(aznex6Collected.includes(i))return;
+ aznex6Collected.push(i);aznex6Save();score+=60;city2.credits+=25;gainXP(20);saveCity();beep(760,.14,'triangle');
+ showStory(aznex6Archives[i].name,'Фрагмент зашифрованного архива AZNEX получен. Начислено 25 кредитов. Собрано: '+aznex6Collected.length+'/3.');
+ if(aznex6Collected.length===3){city2.credits+=100;gainXP(60);saveCity();aznex6Save();showStory('ГЛАВА 02 · АРХИВ ВОССТАНОВЛЕН','Все три фрагмента объединены. Данные указывают на неизвестный управляющий комплекс за пределами центрального района. Награда: дополнительные 100 кредитов и 60 XP.');aznex6hint.textContent='ГЛАВА 02 · АРХИВ ВОССТАНОВЛЕН';aznex6hint.style.display='block'}
+}
+const aznex6PrevUpdate=update;
+update=function(){
+ aznex6PrevUpdate();
+ if(!started||done||paused||hqInside||aznexCityRoom)return;
+ if(aznex6WeatherLock&&aznex6WeatherChoice!==null)city2.weather=aznex6WeatherChoice;
+ aznex6Archives.forEach((p,i)=>{if(!aznex6Collected.includes(i)&&Math.hypot(player.x-p.x,player.y-p.y)<34)aznex6CollectArchive(i)});
+};
+const aznex6PrevDraw=draw;
+draw=function(){
+ aznex6PrevDraw();
+ if(hqInside||aznexCityRoom)return;
+ const camX=Math.max(0,Math.min(world.w-W/scale,player.x-W/scale/2));
+ const camY=Math.max(0,Math.min(world.h-H/scale,player.y-H/scale/2));
+ ctx.save();ctx.setTransform(scale,0,0,scale,-camX*scale,-camY*scale);
+ aznex6Archives.forEach((p,i)=>{if(aznex6Collected.includes(i))return;const pulse=1+Math.sin(frame*.09+i)*.18;ctx.save();ctx.shadowColor='#5ef4dc';ctx.shadowBlur=24;ctx.strokeStyle='#73ffe5';ctx.lineWidth=3;ctx.beginPath();ctx.arc(p.x,p.y,20*pulse,0,Math.PI*2);ctx.stroke();ctx.fillStyle='#a6fff0';ctx.fillRect(p.x-7,p.y-7,14,14);ctx.shadowBlur=0;ctx.fillStyle='#dffff8';ctx.font='bold 10px Arial';ctx.textAlign='center';ctx.fillText('DATA',p.x,p.y-29);ctx.restore()});
+ ctx.restore();
+ const dayPhase=(frame%10800)/10800;const night=Math.max(0,Math.min(1,(Math.cos(dayPhase*Math.PI*2)+.15)/1.15));
+ ctx.save();ctx.setTransform(1,0,0,1,0,0);ctx.fillStyle='rgba(5,12,31,'+(0.025+night*.075)+')';ctx.fillRect(0,0,W,H);ctx.restore();
+ if(started&&!done&&aznex6Collected.length<3){aznex6hint.textContent='ГЛАВА 02 · АРХИВ '+aznex6Collected.length+'/3';aznex6hint.style.display='block'}else if(aznex6Collected.length===3){aznex6hint.style.display='block'}
+};
+
 })();;;
 </script></body></html>
