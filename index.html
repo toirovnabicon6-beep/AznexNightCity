@@ -219,7 +219,7 @@ document.getElementById('start').onclick=()=>{paused=false;started=true;document
 addEventListener('keydown',e=>{keys[e.key]=true;if(e.key===' ')e.preventDefault()});addEventListener('keyup',e=>keys[e.key]=false);
 c.addEventListener('pointerdown',e=>{let r=c.getBoundingClientRect();mouse.x=e.clientX-r.left;mouse.y=e.clientY-r.top;mouse.active=true;if(e.pointerType!=='touch')mouse.down=true});
 c.addEventListener('pointermove',e=>{let r=c.getBoundingClientRect();mouse.x=e.clientX-r.left;mouse.y=e.clientY-r.top});
-function release(){mouse.down=false;fireHeld=false}c.addEventListener('pointerup',release);c.addEventListener('pointercancel',release);
+function releaseCanvasPointer(e){if(e.pointerType!=='touch')mouse.down=false}c.addEventListener('pointerup',releaseCanvasPointer);c.addEventListener('pointercancel',releaseCanvasPointer);
 const joyBase=document.getElementById('joybase'),joyKnob=document.getElementById('joystick');let joyPointer=null;
 function setJoy(e){const r=joyBase.getBoundingClientRect(),cx=r.left+r.width/2,cy=r.top+r.height/2,max=r.width*.34;let dx=e.clientX-cx,dy=e.clientY-cy,d=Math.hypot(dx,dy)||1;if(d>max){dx=dx/d*max;dy=dy/d*max}joy={dx:dx/max,dy:dy/max};joyKnob.style.transform='translate('+dx+'px,'+dy+'px)'}
 function resetJoy(){joyPointer=null;joy=null;joyKnob.style.transform='translate(0px,0px)'}
@@ -227,7 +227,7 @@ joyBase.addEventListener('pointerdown',e=>{e.preventDefault();joyPointer=e.point
 joyBase.addEventListener('pointermove',e=>{if(e.pointerId===joyPointer)setJoy(e)});
 joyBase.addEventListener('pointerup',e=>{if(e.pointerId===joyPointer)resetJoy()});
 joyBase.addEventListener('pointercancel',resetJoy);
-const fire=document.getElementById('fire');fire.addEventListener('pointerdown',e=>{e.preventDefault();fireHeld=true});['pointerup','pointercancel','pointerleave'].forEach(ev=>fire.addEventListener(ev,()=>fireHeld=false));
+const fire=document.getElementById('fire');let firePointer=null;fire.addEventListener('pointerdown',e=>{e.preventDefault();e.stopPropagation();firePointer=e.pointerId;fire.setPointerCapture(e.pointerId);fireHeld=true});function releaseFire(e){if(!e||e.pointerId===firePointer){fireHeld=false;firePointer=null}}fire.addEventListener('pointerup',releaseFire);fire.addEventListener('pointercancel',releaseFire);fire.addEventListener('lostpointercapture',releaseFire);
 
 /* AZNEX NIGHT CITY 2.0 systems */
 const city2={weather:0,tick:0,credits:180,armor:false,weapon:1,npcs:[],cars:[],side:false};
